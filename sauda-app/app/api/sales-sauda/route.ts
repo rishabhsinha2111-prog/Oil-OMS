@@ -44,12 +44,31 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
   }
 
+  // Reps can only book for parties mapped to them in the customer master (admin can book for any).
+  if (user.role === "sales") {
+    const ok = await query(
+      `SELECT 1 FROM parties
+       WHERE id = $1
+         AND lower(btrim(regexp_replace(coalesce(salesman_name,''), '\\s+', ' ', 'g'))) =
+             lower(btrim(regexp_replace($2::text, '\\s+', ' ', 'g')))`,
+      [party_id, user.name]
+    );
+    if (ok.length === 0) {
+      return NextResponse.json({ error: "This party is not mapped to you. Ask admin to map it first." }, { status: 403 });
+    }
+  }
+
+  // Sales saudas run for 45 days from the booking date.
+  const bookedOn: string = booking_date || new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
+  const expiry = new Date(bookedOn + "T00:00:00Z");
+  expiry.setUTCDate(expiry.getUTCDate() + 45);
+
   const rows = await query(
     `INSERT INTO sales_sauda
-      (party_id, item_id, qty, rate, payment_terms, location, booking_date, created_by, notes)
-     VALUES ($1,$2,$3,$4,$5,$6, COALESCE($7, CURRENT_DATE), $8, $9)
+      (party_id, item_id, qty, rate, payment_terms, location, booking_date, created_by, notes, expiry_date)
+     VALUES ($1,$2,$3,$4,$5,$6, $7::date, $8, $9, $10::date)
      RETURNING *`,
-    [party_id, item_id, qty, rate, payment_terms ?? null, location ?? null, booking_date ?? null, user.name, notes ?? null]
+    [party_id, item_id, qty, rate, payment_terms ?? null, location ?? null, bookedOn, user.name, notes ?? null, expiry.toISOString().slice(0, 10)]
   );
 
   return NextResponse.json(rows[0]);
