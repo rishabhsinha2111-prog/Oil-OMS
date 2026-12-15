@@ -109,6 +109,9 @@ export default function PurchasePage() {
         <a href="/dispatch-upload" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm font-medium whitespace-nowrap text-slate-700 hover:bg-slate-50 transition-colors">
           Upload dispatch
         </a>
+        <a href="/stock-upload" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm font-medium whitespace-nowrap text-slate-700 hover:bg-slate-50 transition-colors">
+          Upload stock
+        </a>
         <a href="/indent" target="_blank" rel="noopener noreferrer" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm font-medium whitespace-nowrap text-slate-700 hover:bg-slate-50 transition-colors">
           Indent sauda
         </a>
