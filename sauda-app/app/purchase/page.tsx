@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import AppHeader from "@/app/components/AppHeader";
+import SearchSelect from "@/app/components/SearchSelect";
 
 type Company = { id: number; name: string };
 type Item = { id: number; name: string; company_id: number; category: string | null };
@@ -31,7 +32,6 @@ export default function PurchasePage() {
   const [rate, setRate] = useState("");
   const [paymentTerms, setPaymentTerms] = useState("7 day");
   const [liftingDays, setLiftingDays] = useState("21");
-  const [location, setLocation] = useState("");
   const [notes, setNotes] = useState("");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -77,7 +77,6 @@ export default function PurchasePage() {
           rate: Number(rate),
           payment_terms: paymentTerms,
           lifting_days: Number(liftingDays),
-          location,
           notes,
         }),
       });
@@ -109,6 +108,9 @@ export default function PurchasePage() {
         <a href="/dispatch-upload" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm font-medium whitespace-nowrap text-slate-700 hover:bg-slate-50 transition-colors">
           Upload dispatch
         </a>
+        <a href="/dispatch-requests" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm font-medium whitespace-nowrap text-slate-700 hover:bg-slate-50 transition-colors">
+          Dispatch requests
+        </a>
         <a href="/stock-upload" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm font-medium whitespace-nowrap text-slate-700 hover:bg-slate-50 transition-colors">
           Upload stock
         </a>
@@ -121,30 +123,15 @@ export default function PurchasePage() {
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label className="text-sm text-gray-600">Client company</label>
-            <select className="w-full bg-white text-slate-900 border border-slate-300 rounded-lg px-2.5 py-2 mt-1 focus:outline-none focus:ring-2 focus:ring-[#0f2942]/20 focus:border-[#0f2942]" value={companyId} onChange={(e) => setCompanyId(e.target.value)}>
-              <option value="">Select</option>
-              {companies.map((c) => (
-                <option key={c.id} value={c.id}>{c.name}</option>
-              ))}
-            </select>
+            <SearchSelect className="mt-1" value={companyId} onChange={setCompanyId} placeholder="Select" options={companies.map((c) => ({ value: String(c.id), label: c.name }))} />
           </div>
           <div>
             <label className="text-sm text-gray-600">Category</label>
-            <select className="w-full bg-white text-slate-900 border border-slate-300 rounded-lg px-2.5 py-2 mt-1 focus:outline-none focus:ring-2 focus:ring-[#0f2942]/20 focus:border-[#0f2942]" value={category} onChange={(e) => { setCategory(e.target.value); setItemId(""); }} disabled={!companyId}>
-              <option value="">All categories</option>
-              {categories.map((c) => (
-                <option key={c} value={c}>{c}</option>
-              ))}
-            </select>
+            <SearchSelect className="mt-1" value={category} onChange={(v) => { setCategory(v); setItemId(""); }} disabled={!companyId} allLabel="All categories" placeholder="All categories" options={categories.map((c) => ({ value: c, label: c }))} />
           </div>
           <div>
             <label className="text-sm text-gray-600">Item</label>
-            <select className="w-full bg-white text-slate-900 border border-slate-300 rounded-lg px-2.5 py-2 mt-1 focus:outline-none focus:ring-2 focus:ring-[#0f2942]/20 focus:border-[#0f2942]" value={itemId} onChange={(e) => setItemId(e.target.value)} disabled={!companyId}>
-              <option value="">Select</option>
-              {filteredItems.map((i) => (
-                <option key={i.id} value={i.id}>{i.name}</option>
-              ))}
-            </select>
+            <SearchSelect className="mt-1" value={itemId} onChange={setItemId} disabled={!companyId} placeholder="Select" options={filteredItems.map((i) => ({ value: String(i.id), label: i.name }))} />
           </div>
           <div>
             <label className="text-sm text-gray-600">Quantity</label>
@@ -163,15 +150,6 @@ export default function PurchasePage() {
             <select className="w-full bg-white text-slate-900 border border-slate-300 rounded-lg px-2.5 py-2 mt-1 focus:outline-none focus:ring-2 focus:ring-[#0f2942]/20 focus:border-[#0f2942]" value={liftingDays} onChange={(e) => setLiftingDays(e.target.value)}>
               <option value="21">21 days</option>
               <option value="30">30 days</option>
-            </select>
-          </div>
-          <div>
-            <label className="text-sm text-gray-600">Location</label>
-            <select className="w-full bg-white text-slate-900 border border-slate-300 rounded-lg px-2.5 py-2 mt-1 focus:outline-none focus:ring-2 focus:ring-[#0f2942]/20 focus:border-[#0f2942]" value={location} onChange={(e) => setLocation(e.target.value)}>
-              <option value="">Select</option>
-              {["Jejuri", "Mumbai", "Nagpur", "Wadi", "Dadar", "Bhiwandi", "Ulhasnagar"].map((loc) => (
-                <option key={loc} value={loc}>{loc}</option>
-              ))}
             </select>
           </div>
         </div>
