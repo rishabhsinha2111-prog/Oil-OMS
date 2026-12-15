@@ -20,8 +20,10 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
 
   const rows = await query(
     `UPDATE sales_sauda
-     SET status = 'cancelled', cancel_reason = $2
-     WHERE id = $1 ${ownershipClause}
+     SET status = 'cancelled', cancel_reason = $2,
+         cancelled_qty = GREATEST(qty - COALESCE((SELECT SUM(l.qty) FROM sales_lifts l WHERE l.sales_sauda_id = sales_sauda.id), 0), 0),
+         cancelled_on = (now() AT TIME ZONE 'Asia/Kolkata')::date
+     WHERE id = $1 AND status = 'booked' ${ownershipClause}
      RETURNING *`,
     paramsArr
   );
