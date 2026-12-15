@@ -12,7 +12,7 @@ export async function GET(req: NextRequest) {
 
   const rows = await query(
     `SELECT ps.id, ps.rate, ps.qty, ps.dispatched_qty, ps.expiry_date, ps.booking_date,
-            c.name AS company_name, i.name AS item_name,
+            c.name AS company_name, i.name AS item_name, i.id AS item_id, i.report_product_id,
             (ps.qty - ps.dispatched_qty) AS remaining_qty,
             (ps.qty - ps.dispatched_qty - COALESCE(res.reserved, 0)) AS available_to_indent
      FROM purchase_sauda ps
