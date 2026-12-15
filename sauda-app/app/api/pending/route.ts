@@ -12,7 +12,9 @@ export async function GET() {
 
   const purchase = await query(
     `SELECT ps.id, 'purchase' AS type, c.name AS counterparty, i.name AS item,
-            ps.qty, ps.dispatched_qty AS fulfilled_qty, (ps.qty - ps.dispatched_qty) AS pending_qty,
+            ps.qty,
+            COALESCE((SELECT SUM(l.qty) FROM purchase_lifts l WHERE l.purchase_sauda_id = ps.id), 0) AS fulfilled_qty,
+            ps.qty - COALESCE((SELECT SUM(l.qty) FROM purchase_lifts l WHERE l.purchase_sauda_id = ps.id), 0) AS pending_qty,
             ps.rate, ps.location, ps.status, ps.booking_date, ps.created_by
      FROM purchase_sauda ps
      JOIN companies c ON c.id = ps.company_id
@@ -23,7 +25,9 @@ export async function GET() {
 
   const sales = await query(
     `SELECT ss.id, 'sales' AS type, p.name AS counterparty, i.name AS item,
-            ss.qty, ss.sold_qty AS fulfilled_qty, (ss.qty - ss.sold_qty) AS pending_qty,
+            ss.qty,
+            COALESCE((SELECT SUM(l.qty) FROM sales_lifts l WHERE l.sales_sauda_id = ss.id), 0) AS fulfilled_qty,
+            ss.qty - COALESCE((SELECT SUM(l.qty) FROM sales_lifts l WHERE l.sales_sauda_id = ss.id), 0) AS pending_qty,
             ss.rate, ss.location, ss.status, ss.booking_date, ss.created_by
      FROM sales_sauda ss
      JOIN parties p ON p.id = ss.party_id
