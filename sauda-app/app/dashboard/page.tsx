@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import AppHeader from "@/app/components/AppHeader";
+import SearchSelect from "@/app/components/SearchSelect";
 
 type Block4 = { op: number; saude: number; dispatch: number; clo: number };
 type Block5 = { op: number; saude: number; cancel: number; sales: number; clo: number };
@@ -60,6 +61,8 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(false);
   const [sel, setSel] = useState<Row | null>(null);
   const [detail, setDetail] = useState<Detail | null>(null);
+  const [nPending, setNPending] = useState(0);
+  useEffect(() => { fetch("/api/approvals").then((r) => r.json()).then((j) => setNPending(Array.isArray(j) ? j.length : 0)).catch(() => {}); }, []);
 
   const qs = useMemo(() => {
     const p = new URLSearchParams({ date });
@@ -107,26 +110,20 @@ export default function DashboardPage() {
             <input type="date" value={date} onChange={(e) => setDate(e.target.value)}
               className="block mt-1 border border-slate-300 rounded-md px-2 py-1.5 text-sm bg-white text-slate-900" />
           </label>
-          <label className="text-xs text-slate-500">
+          <div className="text-xs text-slate-500 w-44">
             Location
-            <select value={location} onChange={(e) => setLocation(e.target.value)}
-              className="block mt-1 border border-slate-300 rounded-md px-2 py-1.5 text-sm bg-white text-slate-900">
-              <option value="">All</option>
-              {(data?.locations ?? []).map((l) => <option key={l} value={l}>{l}</option>)}
-            </select>
-          </label>
-          <label className="text-xs text-slate-500">
-            Salesman
-            <select value={salesman} onChange={(e) => setSalesman(e.target.value)}
-              className="block mt-1 border border-slate-300 rounded-md px-2 py-1.5 text-sm bg-white text-slate-900">
-              <option value="">All</option>
-              {(data?.salesmen ?? []).map((l) => <option key={l} value={l}>{l}</option>)}
-            </select>
-          </label>
+            <SearchSelect className="mt-1" value={location} onChange={setLocation} allLabel="All" placeholder="All" options={(data?.locations ?? []).map((l) => ({ value: l, label: l }))} />
+          </div>
+          <div className="text-xs text-slate-500 w-56">
+            RSM
+            <SearchSelect className="mt-1" value={salesman} onChange={setSalesman} allLabel="All" placeholder="All" options={(data?.salesmen ?? []).map((l) => ({ value: l, label: l }))} />
+          </div>
           <label className="text-sm text-slate-700 flex items-center gap-2 pb-1.5">
             <input type="checkbox" checked={showZero} onChange={(e) => setShowZero(e.target.checked)} /> Show zero rows
           </label>
           <div className="flex-1" />
+          <a href="/approvals" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Approvals{nPending ? ` (${nPending})` : ""}</a>
+          <a href="/dispatch-requests" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Dispatch requests</a>
           <a href="/stock-upload" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Upload stock</a>
           <a href="/pending" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Pending list</a>
           <a href={`/api/dashboard/export?${qs}`} className="bg-[#0f2942] text-white rounded-lg px-3 py-2 text-sm font-medium hover:bg-[#16395a]">Export Excel</a>
@@ -145,7 +142,7 @@ export default function DashboardPage() {
           </div>
           {data?.filtered && (
             <div className="mx-4 mb-2 text-xs bg-amber-50 border border-amber-200 text-amber-800 rounded-md px-3 py-2">
-              Filtered view: only the RMC (sales) side is shown. SIKOF, Stock, Net and Unsold are company-wide, so they are hidden while a location or salesman is selected.
+              Filtered view: only the RMC (sales) side is shown. SIKOF, Stock, Net and Unsold are company-wide, so they are hidden while a location or RSM is selected.
             </div>
           )}
           <div className="overflow-x-auto px-4 pb-4">
