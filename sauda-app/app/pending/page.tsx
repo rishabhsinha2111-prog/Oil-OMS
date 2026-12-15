@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import AppHeader from "@/app/components/AppHeader";
+import SearchSelect from "@/app/components/SearchSelect";
 
 type Row = {
   id: number;
@@ -16,12 +17,14 @@ type Row = {
   status: string;
   booking_date: string;
   created_by: string;
+  rsm?: string;
 };
 
 export default function PendingPage() {
   const [purchase, setPurchase] = useState<Row[]>([]);
   const [sales, setSales] = useState<Row[]>([]);
   const [filter, setFilter] = useState<"all" | "purchase" | "sales">("all");
+  const [rsm, setRsm] = useState("");
 
   useEffect(() => {
     fetch("/api/pending")
@@ -34,7 +37,7 @@ export default function PendingPage() {
 
   const rows = [
     ...(filter !== "sales" ? purchase : []),
-    ...(filter !== "purchase" ? sales : []),
+    ...(filter !== "purchase" ? sales.filter((r) => !rsm || r.rsm === rsm) : []),
   ];
 
   return (
@@ -66,6 +69,10 @@ export default function PendingPage() {
             {f === "all" ? "All" : f === "purchase" ? "Purchase" : "Sales"}
           </button>
         ))}
+        <div className="w-56">
+          <SearchSelect value={rsm} onChange={setRsm} allLabel="All RSMs" placeholder="All RSMs"
+            options={Array.from(new Set(sales.map((r) => r.rsm).filter(Boolean) as string[])).sort().map((r) => ({ value: r, label: r }))} />
+        </div>
       </div>
 
       <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
