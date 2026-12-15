@@ -42,7 +42,7 @@ export default function StockUploadPage() {
         <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
           <div>
             <h1 className="text-lg font-semibold text-slate-900">Upload stock</h1>
-            <p className="text-sm text-slate-500">Your daily stock sheet: a Product column, one column per location (Jejuri, Mumbai, Nagpur), then Total. Uploading again for the same date replaces that date.</p>
+            <p className="text-sm text-slate-500">Your daily stock sheet: a Product column, one column per location (Jejuri, Mumbai, Nagpur), a Transit column, then Total. Uploading again for the same date replaces that date.</p>
           </div>
           <label className="block text-sm text-slate-700">
             Stock as on
