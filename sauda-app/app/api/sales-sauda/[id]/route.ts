@@ -27,5 +27,11 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
     `SELECT id, qty, lift_date, bill_no, created_by FROM sales_lifts WHERE sales_sauda_id = $1 ORDER BY lift_date, id`,
     [id]
   );
-  return NextResponse.json({ sauda: s, lifts });
+  const requests = await query(
+    `SELECT dr.id, dr.status, dr.requested_at, dr.invoice_no, dr.reject_reason, l.qty
+     FROM dispatch_request_lines l JOIN dispatch_requests dr ON dr.id = l.request_id
+     WHERE l.sales_sauda_id = $1 ORDER BY dr.requested_at DESC`,
+    [id]
+  );
+  return NextResponse.json({ sauda: s, lifts, requests });
 }
