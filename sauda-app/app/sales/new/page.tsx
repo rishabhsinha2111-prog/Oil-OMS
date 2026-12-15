@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import AppHeader from "@/app/components/AppHeader";
+import SearchSelect from "@/app/components/SearchSelect";
 
 type Party = { id: number; name: string; location: string; status: string };
 type Item = { id: number; name: string; category: string };
@@ -109,7 +110,7 @@ export default function NewSaudaPage() {
       <div>
         <a href="/sales" className="text-sm text-slate-500">‹ Back</a>
         <h1 className="text-lg font-semibold text-slate-900">New sauda</h1>
-        <p className="text-sm text-slate-500">Replaces the WhatsApp message.</p>
+        <p className="text-sm text-slate-500">Replaces the WhatsApp message. It goes to admin for approval, then appears in your pending list.</p>
       </div>
 
       <form onSubmit={handleSubmit} className="bg-white border border-gray-200 rounded-xl p-4 space-y-3">
@@ -117,14 +118,8 @@ export default function NewSaudaPage() {
           <label className="text-sm text-gray-600">Party</label>
           {!newPartyMode ? (
             <div className="flex gap-2 mt-1">
-              <select className="flex-1 border border-gray-300 rounded-md px-2 py-2" value={partyId} onChange={(e) => setPartyId(e.target.value)}>
-                <option value="">Select</option>
-                {parties.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}{p.location ? ` - ${p.location}` : ""}{p.status === "pending_review" ? " (pending review)" : ""}
-                  </option>
-                ))}
-              </select>
+              <SearchSelect className="flex-1" value={partyId} onChange={setPartyId} placeholder="Select"
+                options={parties.map((p) => ({ value: String(p.id), label: `${p.name}${p.location ? ` - ${p.location}` : ""}${p.status === "pending_review" ? " (pending review)" : ""}` }))} />
               <button type="button" onClick={() => setNewPartyMode(true)} className="border border-gray-300 rounded-md px-3 text-sm whitespace-nowrap">
                 + New party
               </button>
@@ -142,21 +137,13 @@ export default function NewSaudaPage() {
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label className="text-sm text-gray-600">Category</label>
-            <select className="w-full bg-white text-slate-900 border border-slate-300 rounded-lg px-2.5 py-2 mt-1 focus:outline-none focus:ring-2 focus:ring-[#0f2942]/20 focus:border-[#0f2942]" value={category} onChange={(e) => { setCategory(e.target.value); setItemId(""); }}>
-              <option value="">All categories</option>
-              {categories.map((c) => (
-                <option key={c} value={c}>{c}</option>
-              ))}
-            </select>
+            <SearchSelect className="mt-1" value={category} onChange={(v) => { setCategory(v); setItemId(""); }} allLabel="All categories" placeholder="All categories"
+              options={categories.map((c) => ({ value: c, label: c }))} />
           </div>
           <div>
             <label className="text-sm text-gray-600">Item</label>
-            <select className="w-full bg-white text-slate-900 border border-slate-300 rounded-lg px-2.5 py-2 mt-1 focus:outline-none focus:ring-2 focus:ring-[#0f2942]/20 focus:border-[#0f2942]" value={itemId} onChange={(e) => setItemId(e.target.value)}>
-              <option value="">Select</option>
-              {filteredItems.map((i) => (
-                <option key={i.id} value={i.id}>{i.name}</option>
-              ))}
-            </select>
+            <SearchSelect className="mt-1" value={itemId} onChange={setItemId} placeholder="Select"
+              options={filteredItems.map((i) => ({ value: String(i.id), label: i.name }))} />
           </div>
           <div>
             <label className="text-sm text-gray-600">Quantity</label>
@@ -172,12 +159,8 @@ export default function NewSaudaPage() {
           </div>
           <div className="col-span-2">
             <label className="text-sm text-gray-600">Location</label>
-            <select className="w-full bg-white text-slate-900 border border-slate-300 rounded-lg px-2.5 py-2 mt-1 focus:outline-none focus:ring-2 focus:ring-[#0f2942]/20 focus:border-[#0f2942]" value={location} onChange={(e) => setLocation(e.target.value)}>
-              <option value="">Select</option>
-              {["Pune", "Mumbai", "Nashik", "Kolhapur", "Satara", "Nanded", "Chhatrapati Sambhajinagar", "Goa"].map((loc) => (
-                <option key={loc} value={loc}>{loc}</option>
-              ))}
-            </select>
+            <SearchSelect className="mt-1" value={location} onChange={setLocation} placeholder="Select"
+              options={["Pune", "Mumbai", "Nashik", "Kolhapur", "Satara", "Nanded", "Chhatrapati Sambhajinagar", "Goa"].map((l) => ({ value: l, label: l }))} />
           </div>
         </div>
         <div>
