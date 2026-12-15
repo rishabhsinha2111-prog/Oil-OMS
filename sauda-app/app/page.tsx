@@ -6,5 +6,5 @@ export default function Home() {
   if (!user) redirect("/login");
   if (user.role === "purchase") redirect("/purchase");
   if (user.role === "sales") redirect("/sales");
-  redirect("/pending");
+  redirect("/dashboard");
 }
