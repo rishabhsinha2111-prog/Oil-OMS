@@ -13,6 +13,7 @@ type Sauda = {
   sold_qty: string;
   rate: string;
   status: string;
+  expiry_date?: string | null;
 };
 
 export default function SalesPage() {
@@ -219,6 +220,8 @@ export default function SalesPage() {
                 <th className="p-2">Party</th>
                 <th className="p-2">Item</th>
                 <th className="p-2">Qty</th>
+                <th className="p-2">Rate</th>
+                <th className="p-2">Expiry</th>
                 <th className="p-2">Status</th>
                 <th className="p-2"></th>
               </tr>
@@ -229,6 +232,10 @@ export default function SalesPage() {
                   <td className="p-2">{s.party_name}</td>
                   <td className="p-2">{s.item_name}</td>
                   <td className="p-2">{s.qty}</td>
+                  <td className="p-2">{s.rate ? `₹${Number(s.rate).toLocaleString("en-IN")}` : ""}</td>
+                  <td className={`p-2 ${s.status === "booked" && s.expiry_date && s.expiry_date.slice(0, 10) < new Date().toISOString().slice(0, 10) ? "text-red-600 font-semibold" : ""}`}>
+                    {s.expiry_date ? s.expiry_date.slice(0, 10).split("-").reverse().join("-") : ""}
+                  </td>
                   <td className="p-2">{s.status}</td>
                   <td className="p-2">
                     {s.status === "booked" && (
