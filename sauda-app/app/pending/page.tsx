@@ -46,9 +46,14 @@ export default function PendingPage() {
           <h1 className="text-lg font-semibold text-slate-900">Pending sauda</h1>
           <p className="text-sm text-slate-500">Live view across purchase and sales</p>
         </div>
+        <div className="flex gap-2">
+        <a href="/dashboard" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors">
+          Dashboard
+        </a>
         <a href="/api/export" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors">
           Export report
         </a>
+        </div>
       </div>
 
       <div className="flex gap-2">
