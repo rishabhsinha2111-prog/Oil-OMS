@@ -22,12 +22,15 @@ export default function NewSaudaPage() {
   const [paymentTerms, setPaymentTerms] = useState("7 day");
   const [location, setLocation] = useState("");
   const [notes, setNotes] = useState("");
+  const [bookDate, setBookDate] = useState(new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10));
+  const [me, setMe] = useState("");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     fetch("/api/parties").then((r) => r.json()).then(setParties);
     fetch("/api/items").then((r) => r.json()).then(setItems);
+    fetch("/api/me").then((r) => (r.ok ? r.json() : null)).then((u) => u && setMe(u.name));
   }, []);
 
   const categories = Array.from(new Set(items.map((i) => i.category).filter(Boolean))) as string[];
@@ -76,6 +79,7 @@ export default function NewSaudaPage() {
           qty: Number(qty),
           rate: Number(rate),
           payment_terms: paymentTerms,
+          booking_date: bookDate,
           location,
           notes,
         }),
@@ -105,7 +109,7 @@ export default function NewSaudaPage() {
       <div>
         <a href="/sales" className="text-sm text-slate-500">‹ Back</a>
         <h1 className="text-lg font-semibold text-slate-900">New sauda</h1>
-        <p className="text-sm text-slate-500">Booked by you automatically. Lifting window is 45 days from today.</p>
+        <p className="text-sm text-slate-500">Replaces the WhatsApp message.</p>
       </div>
 
       <form onSubmit={handleSubmit} className="bg-white border border-gray-200 rounded-xl p-4 space-y-3">
@@ -177,14 +181,22 @@ export default function NewSaudaPage() {
           </div>
         </div>
         <div>
-          <label className="text-sm text-gray-600">Notes</label>
+          <label className="text-sm text-gray-600">Date</label>
+          <input type="date" className="w-full bg-white text-slate-900 border border-slate-300 rounded-lg px-2.5 py-2 mt-1" value={bookDate} onChange={(e) => setBookDate(e.target.value)} />
+        </div>
+        <div>
+          <label className="text-sm text-gray-600">Notes (optional)</label>
           <input className="w-full bg-white text-slate-900 border border-slate-300 rounded-lg px-2.5 py-2 mt-1 focus:outline-none focus:ring-2 focus:ring-[#0f2942]/20 focus:border-[#0f2942]" value={notes} onChange={(e) => setNotes(e.target.value)} />
         </div>
 
+        <div className="text-xs text-slate-500 space-y-0.5">
+          <div>Booked by: {me || "you"} (automatic)</div>
+          <div>Lifting window: 45 days, expires {(() => { const d = new Date(bookDate + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + 45); return d.toISOString().slice(0, 10).split("-").reverse().join("-"); })()} (automatic)</div>
+        </div>
         {error && <p className="text-sm text-red-600">{error}</p>}
 
         <button disabled={saving} className="w-full bg-[#0f2942] text-white rounded-lg py-2.5 font-medium hover:bg-[#16385a] transition-colors disabled:opacity-50">
-          {saving ? "Booking..." : "Book sales sauda"}
+          {saving ? "Saving..." : "Save sauda"}
         </button>
       </form>
 
