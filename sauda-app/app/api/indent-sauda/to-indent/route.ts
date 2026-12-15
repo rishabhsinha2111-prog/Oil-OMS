@@ -21,7 +21,7 @@ export async function GET() {
      LEFT JOIN (SELECT sales_sauda_id, SUM(qty) AS indented FROM indent_sauda
                 WHERE status IN ('pending','fulfilled') AND sales_sauda_id IS NOT NULL GROUP BY sales_sauda_id) ind
             ON ind.sales_sauda_id = ss.id
-     WHERE ss.status = 'booked' AND ss.qty - COALESCE(ind.indented, 0) > 0
+     WHERE ss.status = 'booked' AND ss.approval_status = 'approved' AND ss.qty - COALESCE(ind.indented, 0) > 0
      ORDER BY i.name, p.name, ss.booking_date, ss.id`
   );
   return NextResponse.json(rows);
