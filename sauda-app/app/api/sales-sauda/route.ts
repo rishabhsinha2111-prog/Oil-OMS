@@ -10,7 +10,9 @@ export async function GET() {
 
   // Sales reps see only their own bookings. Admin sees everything.
   const base = `SELECT ss.*, p.name AS party_name, p.location AS party_location, i.name AS item_name, i.category AS item_category,
-            COALESCE((SELECT SUM(l.qty) FROM sales_lifts l WHERE l.sales_sauda_id = ss.id), 0) AS lifted_qty
+            COALESCE((SELECT SUM(l.qty) FROM sales_lifts l WHERE l.sales_sauda_id = ss.id), 0) AS lifted_qty,
+            COALESCE((SELECT SUM(x.qty) FROM dispatch_request_lines x JOIN dispatch_requests d ON d.id = x.request_id
+                      WHERE x.sales_sauda_id = ss.id AND d.status IN ('pending','approved')), 0) AS requested_qty
      FROM sales_sauda ss
      JOIN parties p ON p.id = ss.party_id
      JOIN items i ON i.id = ss.item_id`;
@@ -56,10 +58,13 @@ export async function POST(req: NextRequest) {
 
   const rows = await query(
     `INSERT INTO sales_sauda
-      (party_id, item_id, qty, rate, payment_terms, location, booking_date, created_by, notes, expiry_date)
-     VALUES ($1,$2,$3,$4,$5,$6, $7::date, $8, $9, $10::date)
+      (party_id, item_id, qty, rate, payment_terms, location, booking_date, created_by, notes, expiry_date, approval_status, approved_by, approved_on)
+     VALUES ($1,$2,$3,$4,$5,$6, $7::date, $8, $9, $10::date,
+             CASE WHEN $11 = 'admin' THEN 'approved' ELSE 'pending' END,
+             CASE WHEN $11 = 'admin' THEN $8 ELSE NULL END,
+             CASE WHEN $11 = 'admin' THEN now() ELSE NULL END)
      RETURNING *`,
-    [party_id, item_id, qty, rate, payment_terms ?? null, location ?? null, bookedOn, user.name, notes ?? null, expiry.toISOString().slice(0, 10)]
+    [party_id, item_id, qty, rate, payment_terms ?? null, location ?? null, bookedOn, user.name, notes ?? null, expiry.toISOString().slice(0, 10), user.role]
   );
 
   return NextResponse.json(rows[0]);
