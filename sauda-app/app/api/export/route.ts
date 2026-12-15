@@ -28,6 +28,7 @@ export async function GET() {
      FROM sales_sauda ss
      JOIN parties p ON p.id = ss.party_id
      JOIN items i ON i.id = ss.item_id
+     WHERE ss.approval_status = 'approved'
      ORDER BY p.name, i.name`
   );
 
