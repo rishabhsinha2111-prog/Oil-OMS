@@ -5,9 +5,20 @@ import { query } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 
 export async function GET() {
-  const rows = await query(
-    `SELECT id, name, location, status FROM parties ORDER BY name`
-  );
+  const user = getSessionUser();
+  if (!user) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
+
+  // A sales rep only sees the parties mapped to them in the customer master.
+  const rows =
+    user.role === "sales"
+      ? await query(
+          `SELECT id, name, location, status FROM parties
+           WHERE lower(btrim(regexp_replace(coalesce(salesman_name,''), '\\s+', ' ', 'g'))) =
+                 lower(btrim(regexp_replace($1::text, '\\s+', ' ', 'g')))
+           ORDER BY name`,
+          [user.name]
+        )
+      : await query(`SELECT id, name, location, status FROM parties ORDER BY name`);
   return NextResponse.json(rows);
 }
 
@@ -26,11 +37,11 @@ export async function POST(req: NextRequest) {
   }
 
   const rows = await query(
-    `INSERT INTO parties (name, location, status, created_by)
-     VALUES ($1, $2, 'pending_review', $3)
+    `INSERT INTO parties (name, location, status, created_by, salesman_name)
+     VALUES ($1, $2, 'pending_review', $3, $4)
      ON CONFLICT (name, location) DO UPDATE SET name = EXCLUDED.name
      RETURNING id, name, location, status`,
-    [name, location ?? null, user.name]
+    [name, location ?? null, user.name, user.role === "sales" ? user.name : null]
   );
 
   return NextResponse.json(rows[0]);
