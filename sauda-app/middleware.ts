@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 const ROLE_HOME: Record<string, string> = {
-  admin: "/pending",
+  admin: "/dashboard",
   purchase: "/purchase",
   sales: "/sales",
 };
@@ -24,10 +24,13 @@ export function middleware(req: NextRequest) {
     if (pathname.startsWith("/purchase") && user.role !== "purchase" && user.role !== "admin") {
       return NextResponse.redirect(new URL(ROLE_HOME[user.role] ?? "/login", req.url));
     }
-    if (pathname.startsWith("/dispatch-upload") && user.role !== "purchase" && user.role !== "admin") {
+    if (pathname.startsWith("/dashboard") && user.role !== "admin") {
       return NextResponse.redirect(new URL(ROLE_HOME[user.role] ?? "/login", req.url));
     }
-    if (pathname.startsWith("/indent") && user.role !== "purchase" && user.role !== "admin") {
+    if (pathname.startsWith("/stock-upload") && user.role !== "purchase" && user.role !== "admin") {
+      return NextResponse.redirect(new URL(ROLE_HOME[user.role] ?? "/login", req.url));
+    }
+    if (pathname.startsWith("/dispatch-upload") && user.role !== "purchase" && user.role !== "admin") {
       return NextResponse.redirect(new URL(ROLE_HOME[user.role] ?? "/login", req.url));
     }
     if (pathname.startsWith("/sales") && user.role !== "sales" && user.role !== "admin") {
