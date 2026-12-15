@@ -4,63 +4,33 @@ import { NextRequest, NextResponse } from "next/server";
 import { query } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 
-export async function GET() {
+export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
   const user = getSessionUser();
   if (!user) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
 
-  // Sales reps see only their own bookings. Admin sees everything.
-  const base = `SELECT ss.*, p.name AS party_name, p.location AS party_location, i.name AS item_name, i.category AS item_category,
-            COALESCE((SELECT SUM(l.qty) FROM sales_lifts l WHERE l.sales_sauda_id = ss.id), 0) AS lifted_qty
-     FROM sales_sauda ss
-     JOIN parties p ON p.id = ss.party_id
-     JOIN items i ON i.id = ss.item_id`;
-  const rows =
-    user.role === "admin"
-      ? await query(`${base} ORDER BY ss.booking_date, ss.id`)
-      : await query(`${base} WHERE ss.created_by = $1 ORDER BY ss.booking_date, ss.id`, [user.name]);
-
-  return NextResponse.json(rows);
-}
-
-export async function POST(req: NextRequest) {
-  const user = getSessionUser();
-  if (!user || (user.role !== "sales" && user.role !== "admin")) {
-    return NextResponse.json({ error: "Not authorized" }, { status: 403 });
+  const { reason } = await req.json();
+  if (!reason) {
+    return NextResponse.json({ error: "Cancel reason required" }, { status: 400 });
   }
 
-  const { party_id, item_id, qty, rate, payment_terms, location, booking_date, notes } =
-    await req.json();
-
-  if (!party_id || !item_id || !qty || !rate) {
-    return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
-  }
-
-  // Reps can only book for parties mapped to them in the customer master (admin can book for any).
-  if (user.role === "sales") {
-    const ok = await query(
-      `SELECT 1 FROM parties
-       WHERE id = $1
-         AND lower(btrim(regexp_replace(coalesce(salesman_name,''), '\\s+', ' ', 'g'))) =
-             lower(btrim(regexp_replace($2::text, '\\s+', ' ', 'g')))`,
-      [party_id, user.name]
-    );
-    if (ok.length === 0) {
-      return NextResponse.json({ error: "This party is not mapped to you. Ask admin to map it first." }, { status: 403 });
-    }
-  }
-
-  // Sales saudas run for 45 days from the booking date.
-  const bookedOn: string = booking_date || new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
-  const expiry = new Date(bookedOn + "T00:00:00Z");
-  expiry.setUTCDate(expiry.getUTCDate() + 45);
+  // Reps can only cancel their own sauda; admin can cancel any.
+  const ownershipClause = user.role === "admin" ? "" : "AND created_by = $3";
+  const paramsArr =
+    user.role === "admin" ? [params.id, reason] : [params.id, reason, user.name];
 
   const rows = await query(
-    `INSERT INTO sales_sauda
-      (party_id, item_id, qty, rate, payment_terms, location, booking_date, created_by, notes, expiry_date)
-     VALUES ($1,$2,$3,$4,$5,$6, $7::date, $8, $9, $10::date)
+    `UPDATE sales_sauda
+     SET status = 'cancelled', cancel_reason = $2,
+         cancelled_qty = GREATEST(qty - COALESCE((SELECT SUM(l.qty) FROM sales_lifts l WHERE l.sales_sauda_id = sales_sauda.id), 0), 0),
+         cancelled_on = (now() AT TIME ZONE 'Asia/Kolkata')::date
+     WHERE id = $1 AND status = 'booked' ${ownershipClause}
      RETURNING *`,
-    [party_id, item_id, qty, rate, payment_terms ?? null, location ?? null, bookedOn, user.name, notes ?? null, expiry.toISOString().slice(0, 10)]
+    paramsArr
   );
+
+  if (rows.length === 0) {
+    return NextResponse.json({ error: "Sauda not found or not yours to cancel" }, { status: 404 });
+  }
 
   return NextResponse.json(rows[0]);
 }
