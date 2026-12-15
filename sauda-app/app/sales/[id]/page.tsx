@@ -61,6 +61,21 @@ export default function SaudaHistory({ params }: { params: { id: string } }) {
               ))}
               <p className="text-xs text-slate-400 mt-2">Each lift keeps its date, bill number and quantity. Nothing is ever deleted.</p>
             </div>
+            <div className="bg-white border border-slate-200 rounded-xl p-4">
+              <h2 className="text-sm font-semibold text-slate-900 mb-2">Dispatch requests</h2>
+              {(data.requests ?? []).length === 0 ? <p className="text-sm text-slate-500">None yet.</p> : (data.requests as any[]).map((r) => (
+                <div key={r.id} className="flex justify-between gap-2 text-sm border-t border-slate-100 py-1.5 first:border-0">
+                  <span>
+                    {new Date(r.requested_at).toLocaleDateString("en-GB", { day: "2-digit", month: "short", timeZone: "Asia/Kolkata" })} · {nf.format(Number(r.qty))}
+                    <span className={`ml-2 text-xs ${r.status === "invoiced" ? "text-emerald-700" : r.status === "rejected" ? "text-red-600" : "text-amber-700"}`}>
+                      {r.status === "pending" ? "With accounts" : r.status === "approved" ? "Approved, invoice awaited" : r.status === "invoiced" ? "Invoiced" : r.status}
+                    </span>
+                    {r.status === "rejected" && r.reject_reason ? <span className="text-xs text-slate-500"> ({r.reject_reason})</span> : null}
+                  </span>
+                  <span className="font-medium">{r.invoice_no ? `Invoice ${r.invoice_no}` : ""}</span>
+                </div>
+              ))}
+            </div>
             {open && <button onClick={cancel} className="w-full border border-red-300 text-red-600 rounded-lg py-2 text-sm bg-white">Cancel sauda (reason required)</button>}
           </>
         )}
