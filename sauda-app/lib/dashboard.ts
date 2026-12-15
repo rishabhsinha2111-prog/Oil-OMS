@@ -48,14 +48,14 @@ async function position(q: Query, date: string, f: DashFilter, withAvg: boolean)
               COALESCE(SUM(ss.cancelled_qty) FILTER (WHERE ss.cancelled_on <= $1::date),0) AS cancel_to,
               COALESCE(SUM(ss.cancelled_qty) FILTER (WHERE ss.cancelled_on = $1::date),0) AS cancel_on
        FROM sales_sauda ss JOIN items i ON i.id = ss.item_id JOIN companies c ON c.id = i.company_id
-       WHERE ${SIKOF} ${SALES_FILTER} GROUP BY 1`, p3),
+       WHERE ${SIKOF} AND ss.approval_status = 'approved' ${SALES_FILTER} GROUP BY 1`, p3),
     q(
       `SELECT COALESCE(i.report_product_id,0) AS pid,
               COALESCE(SUM(l.qty) FILTER (WHERE l.lift_date <= $1::date),0) AS lifted_to,
               COALESCE(SUM(l.qty) FILTER (WHERE l.lift_date = $1::date),0) AS lifted_on
        FROM sales_lifts l JOIN sales_sauda ss ON ss.id = l.sales_sauda_id
        JOIN items i ON i.id = ss.item_id JOIN companies c ON c.id = i.company_id
-       WHERE ${SIKOF} ${SALES_FILTER} GROUP BY 1`, p3),
+       WHERE ${SIKOF} AND ss.approval_status = 'approved' ${SALES_FILTER} GROUP BY 1`, p3),
     q(
       `SELECT report_product_id AS pid,
               COALESCE(SUM(qty) FILTER (WHERE location <> 'Transit'),0) AS stock,
@@ -80,7 +80,7 @@ async function position(q: Query, date: string, f: DashFilter, withAvg: boolean)
                     ss.qty - COALESCE((SELECT SUM(l.qty) FROM sales_lifts l WHERE l.sales_sauda_id = ss.id AND l.lift_date <= $1::date),0)
                            - CASE WHEN ss.cancelled_on <= $1::date THEN ss.cancelled_qty ELSE 0 END AS rem
              FROM sales_sauda ss JOIN items i ON i.id = ss.item_id JOIN companies c ON c.id = i.company_id
-             WHERE ${SIKOF} AND ss.booking_date <= $1::date ${SALES_FILTER}) t
+             WHERE ${SIKOF} AND ss.approval_status = 'approved' AND ss.booking_date <= $1::date ${SALES_FILTER}) t
            WHERE rem > 0 GROUP BY pid`, p3)
       : Promise.resolve([]),
   ]);
@@ -124,10 +124,10 @@ export async function buildDashboard(q: Query, date: string, f: DashFilter) {
     position(q, prevStr, f, false),
     q<{ location: string }>(
       `SELECT DISTINCT ss.location FROM sales_sauda ss JOIN items i ON i.id = ss.item_id
-       JOIN companies c ON c.id = i.company_id WHERE c.name = 'SIKOF' AND ss.location IS NOT NULL ORDER BY 1`),
+       JOIN companies c ON c.id = i.company_id WHERE c.name = 'SIKOF' AND ss.approval_status = 'approved' AND ss.location IS NOT NULL ORDER BY 1`),
     q<{ created_by: string }>(
       `SELECT DISTINCT ss.created_by FROM sales_sauda ss JOIN items i ON i.id = ss.item_id
-       JOIN companies c ON c.id = i.company_id WHERE c.name = 'SIKOF' ORDER BY 1`),
+       JOIN companies c ON c.id = i.company_id WHERE c.name = 'SIKOF' AND ss.approval_status = 'approved' ORDER BY 1`),
   ]);
 
   // Yesterday's Unsold needs a stock upload on or before yesterday; without one it is not shown.
@@ -193,7 +193,7 @@ export async function buildDetail(q: Query, pid: number, date: string, f: DashFi
             ss.qty - COALESCE((SELECT SUM(l.qty) FROM sales_lifts l WHERE l.sales_sauda_id = ss.id AND l.lift_date <= $2::date),0)
                    - CASE WHEN ss.cancelled_on <= $2::date THEN ss.cancelled_qty ELSE 0 END AS remaining
      FROM sales_sauda ss JOIN parties p ON p.id = ss.party_id JOIN items i ON i.id = ss.item_id JOIN companies c ON c.id = i.company_id
-     WHERE c.name = 'SIKOF' AND ss.booking_date <= $2::date AND COALESCE(i.report_product_id,0) = $1
+     WHERE c.name = 'SIKOF' AND ss.approval_status = 'approved' AND ss.booking_date <= $2::date AND COALESCE(i.report_product_id,0) = $1
        AND ($3::text IS NULL OR lower(ss.location) = lower($3)) AND ($4::text IS NULL OR ss.created_by = $4)
      ORDER BY ss.booking_date, ss.id`, [pid, date, loc, sm]);
   return {
