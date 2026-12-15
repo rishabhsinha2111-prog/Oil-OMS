@@ -33,7 +33,7 @@ export default function SaudaHistory({ params }: { params: { id: string } }) {
     <div className="min-h-screen bg-slate-100">
       <AppHeader subtitle="Sauda history" />
       <main className="max-w-2xl mx-auto p-4 space-y-3">
-        <a href="/sales/list" className="text-sm text-slate-500">‹ Back</a>
+        <a href="/sales" className="text-sm text-slate-500">‹ Back</a>
         {error && <p className="text-red-600 text-sm">{error}</p>}
         {s && (
           <>
