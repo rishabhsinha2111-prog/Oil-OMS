@@ -62,7 +62,7 @@ export default function DispatchPage() {
     <div className="min-h-screen bg-slate-100">
       <AppHeader subtitle="Confirm dispatch" />
       <main className="max-w-2xl mx-auto p-4 space-y-3">
-        <a href="/sales" className="text-sm text-slate-500">‹ Back</a>
+        <a href="/sales" className="text-sm text-slate-500">‹ Home</a>
         <p className="text-sm text-slate-500">Choose which saudas, and how much of each, go on this truck. The rest stays pending.</p>
         <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
           <label className="block text-sm text-slate-600">Party
