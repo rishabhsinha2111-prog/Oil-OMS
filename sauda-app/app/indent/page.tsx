@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import AppHeader from "@/app/components/AppHeader";
+import SearchSelect from "@/app/components/SearchSelect";
 
 type Company = { id: number; name: string };
 type Tranche = {
@@ -51,9 +52,13 @@ export default function IndentPage() {
   useEffect(() => { loadAll(); /* eslint-disable-next-line */ }, [companyId]);
 
   const needOf = (id: string) => needs.find((n) => String(n.id) === id);
-  const compatible = (need: Need | undefined) =>
-    need ? tranches.filter((t) => t.item_id === need.item_id || (need.report_product_id && t.report_product_id === need.report_product_id)) : [];
-
+  const needsFor = (t: Tranche | undefined) =>
+    t ? needs.filter((n) => n.item_id === t.item_id || (t.report_product_id && n.report_product_id === t.report_product_id)) : [];
+  const skus = useMemo(() => {
+    const m = new Map<string, Tranche[]>();
+    for (const t of tranches) { if (!m.has(t.item_name)) m.set(t.item_name, []); m.get(t.item_name)!.push(t); }
+    return Array.from(m.entries());
+  }, [tranches]);
   // quantity already used by other rows of this form, so the maxima shown stay honest
   const usedT = (skip: number, tid: string) => lines.reduce((a, l, i) => (i !== skip && l.trancheId === tid ? a + Number(l.qty || 0) : a), 0);
   const usedN = (skip: number, nid: string) => lines.reduce((a, l, i) => (i !== skip && l.needId === nid ? a + Number(l.qty || 0) : a), 0);
@@ -62,13 +67,8 @@ export default function IndentPage() {
     setLines((ls) => ls.map((l, k) => {
       if (k !== i) return l;
       const nl = { ...l, ...patch };
-      if (patch.needId !== undefined) {
-        const need = needOf(nl.needId);
-        const ts = compatible(need);
-        nl.trancheId = ts[0] ? String(ts[0].id) : "";          // oldest purchase sauda first
-        patch = { ...patch, trancheId: nl.trancheId };
-      }
-      if (patch.needId !== undefined || patch.trancheId !== undefined) {
+      if (patch.trancheId !== undefined && patch.needId === undefined) nl.qty = "";
+      if (patch.needId) {
         const need = needOf(nl.needId);
         const t = tranches.find((x) => String(x.id) === nl.trancheId);
         if (need && t) {
@@ -80,18 +80,12 @@ export default function IndentPage() {
     }));
   }
 
-  const grouped = useMemo(() => {
-    const m = new Map<string, Need[]>();
-    for (const n of needs) { if (!m.has(n.item_name)) m.set(n.item_name, []); m.get(n.item_name)!.push(n); }
-    return Array.from(m.entries());
-  }, [needs]);
-
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError(""); setOk("");
-    const payload = lines.filter((l) => l.trancheId && Number(l.qty) > 0)
+    const payload = lines.filter((l) => l.trancheId && l.needId && Number(l.qty) > 0)
       .map((l) => ({ sales_sauda_id: l.needId ? Number(l.needId) : undefined, purchase_sauda_id: Number(l.trancheId), qty: Number(l.qty) }));
-    if (payload.length === 0) { setError("Pick a party sauda, a purchase sauda and a quantity on at least one line"); return; }
+    if (payload.length === 0) { setError("Pick a purchase sauda, a party sauda and a quantity on at least one line"); return; }
     setSaving(true);
     try {
       const res = await fetch("/api/indent-sauda", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lines: payload, notes }) });
@@ -120,52 +114,56 @@ export default function IndentPage() {
       <main className="max-w-2xl mx-auto p-4 space-y-4">
         <div>
           <h1 className="text-lg font-semibold text-slate-900">Indent</h1>
-          <p className="text-sm text-slate-500">Starts from what is sold but not yet indented. One indent can have many lines.</p>
+          <p className="text-sm text-slate-500">An indent can only be placed against the open purchase saudas listed below, SKU-wise. One indent can have many lines.</p>
         </div>
 
         <div className="bg-white border border-slate-200 rounded-xl p-4">
-          <div className="text-sm font-semibold text-slate-900 mb-2">To indent now</div>
-          {grouped.length === 0 && <p className="text-sm text-slate-500">Nothing left to indent.</p>}
-          {grouped.map(([item, ns]) => (
-            <div key={item} className="flex justify-between text-sm py-1 border-t border-slate-100 first:border-0">
-              <span className="text-slate-800">{item} <span className="text-xs text-slate-400">({ns.length} parties)</span></span>
-              <b className="tabular-nums">{nf.format(ns.reduce((a, n) => a + Number(n.to_indent), 0))}</b>
+          <div className="flex items-center justify-between mb-2">
+            <div className="text-sm font-semibold text-slate-900">Open purchase saudas, SKU-wise</div>
+            <div className="w-40">
+              <SearchSelect value={companyId} onChange={(v) => { setCompanyId(v); setLines([blank()]); }} placeholder="Company" options={companies.map((c) => ({ value: String(c.id), label: c.name }))} />
             </div>
-          ))}
+          </div>
+          {skus.length === 0 && <p className="text-sm text-slate-500">No open purchase saudas for this company.</p>}
+          {skus.map(([item, ts]) => {
+            const toIndent = needs.filter((n) => n.item_name === item || (ts[0].report_product_id && n.report_product_id === ts[0].report_product_id)).reduce((a, n) => a + Number(n.to_indent), 0);
+            return (
+              <div key={item} className="border-t border-slate-100 first:border-0 py-2">
+                <div className="flex justify-between gap-2 text-sm">
+                  <span className="font-medium text-slate-900">{item}</span>
+                  <span className="text-xs text-slate-500 shrink-0">to indent {nf.format(toIndent)}</span>
+                </div>
+                {ts.map((t) => (
+                  <div key={t.id} className="flex justify-between text-xs text-slate-600 pl-2">
+                    <span>{dmon(t.booking_date.slice(0, 10))} @ ₹{Number(t.rate).toLocaleString("en-IN")} · exp {dmon(t.expiry_date.slice(0, 10))}</span>
+                    <b className="tabular-nums text-slate-900">{nf.format(Number(t.available_to_indent))} available</b>
+                  </div>
+                ))}
+              </div>
+            );
+          })}
         </div>
 
         <form onSubmit={submit} className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
-          <label className="block text-sm text-slate-600">Client company
-            <select className={sel} value={companyId} onChange={(e) => { setCompanyId(e.target.value); setLines([blank()]); }}>
-              {companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </select>
-          </label>
 
           {lines.map((l, i) => {
-            const need = needOf(l.needId);
-            const ts = compatible(need);
+            const tr = tranches.find((x) => String(x.id) === l.trancheId);
             return (
               <div key={i} className="border border-slate-200 rounded-xl p-3 space-y-2 bg-slate-50">
                 <div className="flex justify-between text-xs text-slate-500">
                   <span>Line {i + 1}</span>
                   {lines.length > 1 && <button type="button" onClick={() => setLines(lines.filter((_, k) => k !== i))} className="text-red-600">Remove</button>}
                 </div>
-                <label className="block text-sm text-slate-600">Party sauda (sold, not yet indented)
-                  <select className={sel} value={l.needId} onChange={(e) => setLine(i, { needId: e.target.value })}>
-                    <option value="">Select</option>
-                    {needs.map((n) => (
-                      <option key={n.id} value={n.id}>{n.party_name} · {n.item_name} · {dmon(n.booking_date.slice(0, 10))} @ ₹{Number(n.rate).toLocaleString("en-IN")} · {nf.format(Number(n.to_indent))} to indent</option>
-                    ))}
-                  </select>
-                </label>
-                <label className="block text-sm text-slate-600">Purchase sauda to draw from
-                  <select className={sel} value={l.trancheId} disabled={!need} onChange={(e) => setLine(i, { trancheId: e.target.value })}>
-                    <option value="">{need ? (ts.length ? "Select" : "No open purchase sauda for this product") : "Pick the party sauda first"}</option>
-                    {ts.map((t) => (
-                      <option key={t.id} value={t.id}>{dmon(t.booking_date.slice(0, 10))} @ ₹{Number(t.rate).toLocaleString("en-IN")} · available {nf.format(Number(t.available_to_indent) - usedT(i, String(t.id)))}</option>
-                    ))}
-                  </select>
-                </label>
+                <div>
+                  <div className="text-sm text-slate-600">Purchase sauda (SKU, rate)</div>
+                  <SearchSelect className="mt-1" value={l.trancheId} placeholder="Select a purchase sauda" onChange={(v) => setLine(i, { trancheId: v, needId: "" })}
+                    options={tranches.map((t) => ({ value: String(t.id), label: `${t.item_name} · ${dmon(t.booking_date.slice(0, 10))} @ ₹${Number(t.rate).toLocaleString("en-IN")}`, hint: `available ${nf.format(Number(t.available_to_indent) - usedT(i, String(t.id)))}` }))} />
+                </div>
+                <div>
+                  <div className="text-sm text-slate-600">Party sauda (sold, not yet indented)</div>
+                  <SearchSelect className="mt-1" value={l.needId} disabled={!tr} placeholder={tr ? "Select party" : "Pick the purchase sauda first"} onChange={(v) => setLine(i, { needId: v })}
+                    options={needsFor(tr).map((n) => ({ value: String(n.id), label: `${n.party_name} · ${dmon(n.booking_date.slice(0, 10))} @ ₹${Number(n.rate).toLocaleString("en-IN")}`, hint: `${nf.format(Number(n.to_indent) - usedN(i, String(n.id)))} to indent` }))} />
+                </div>
                 <label className="block text-sm text-slate-600">Quantity
                   <input type="number" min={0} className={sel} value={l.qty} onChange={(e) => setLines(lines.map((x, k) => (k === i ? { ...x, qty: e.target.value } : x)))} />
                 </label>
