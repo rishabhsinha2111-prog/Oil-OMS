@@ -9,24 +9,15 @@ export async function GET() {
   if (!user) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
 
   // Sales reps see only their own bookings. Admin sees everything.
+  const base = `SELECT ss.*, p.name AS party_name, p.location AS party_location, i.name AS item_name, i.category AS item_category,
+            COALESCE((SELECT SUM(l.qty) FROM sales_lifts l WHERE l.sales_sauda_id = ss.id), 0) AS lifted_qty
+     FROM sales_sauda ss
+     JOIN parties p ON p.id = ss.party_id
+     JOIN items i ON i.id = ss.item_id`;
   const rows =
     user.role === "admin"
-      ? await query(
-          `SELECT ss.*, p.name AS party_name, i.name AS item_name
-           FROM sales_sauda ss
-           JOIN parties p ON p.id = ss.party_id
-           JOIN items i ON i.id = ss.item_id
-           ORDER BY ss.created_at DESC`
-        )
-      : await query(
-          `SELECT ss.*, p.name AS party_name, i.name AS item_name
-           FROM sales_sauda ss
-           JOIN parties p ON p.id = ss.party_id
-           JOIN items i ON i.id = ss.item_id
-           WHERE ss.created_by = $1
-           ORDER BY ss.created_at DESC`,
-          [user.name]
-        );
+      ? await query(`${base} ORDER BY ss.booking_date, ss.id`)
+      : await query(`${base} WHERE ss.created_by = $1 ORDER BY ss.booking_date, ss.id`, [user.name]);
 
   return NextResponse.json(rows);
 }
