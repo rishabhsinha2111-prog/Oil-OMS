@@ -31,6 +31,14 @@ export default function SalesHome() {
   }
   useEffect(load, []);
 
+  async function cancelSauda(id: number) {
+    const reason = prompt("Reason for cancelling this sauda? Any quantity not yet lifted is cancelled.");
+    if (!reason || !reason.trim()) return;
+    const r = await fetch(`/api/sales-sauda/${id}/cancel`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ reason }) });
+    if (!r.ok) { const j = await r.json().catch(() => ({})); alert(j.error || "Could not cancel"); }
+    load();
+  }
+
   const pend = (s: Sauda) => Number(s.qty) - Number(s.lifted_qty || 0);
   const approved = (s: Sauda) => s.approval_status === "approved";
   const isOpen = (s: Sauda) => approved(s) && s.status === "booked" && pend(s) > 0;
@@ -127,7 +135,8 @@ export default function SalesHome() {
                       {rows.map((s) => {
                         const d = daysLeft(s.expiry_date);
                         return (
-                          <a key={s.id} href={`/sales/${s.id}`} className="flex justify-between text-xs text-slate-700">
+                          <div key={s.id} className="flex items-center justify-between gap-2 text-xs text-slate-700">
+                          <a href={`/sales/${s.id}`} className="flex-1 flex justify-between gap-2 min-w-0">
                             <span>{dmon(s.booking_date.slice(0, 10))} @ {money(Number(s.rate))}</span>
                             <span>
                               {nf.format(Number(s.qty))} · lifted {nf.format(Number(s.lifted_qty || 0))} ·{" "}
@@ -137,6 +146,10 @@ export default function SalesHome() {
                                 d < 0 ? <span className="text-red-600 font-semibold">Expired {dmon(s.expiry_date)} · {-d} days</span> : `exp ${dmon(s.expiry_date)}`}
                             </span>
                           </a>
+                          {s.status === "booked" && Number(s.qty) - Number(s.lifted_qty || 0) > 0 && (
+                            <button onClick={() => cancelSauda(s.id)} className="text-red-600 font-semibold shrink-0">Cancel</button>
+                          )}
+                          </div>
                         );
                       })}
                     </div>
