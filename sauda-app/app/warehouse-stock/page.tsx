@@ -51,7 +51,7 @@ export default function WarehouseStockPage() {
                 <th className="border border-slate-300 px-2 py-1 text-left">Product</th>
                 {(data?.warehouses ?? []).map((w) => <th key={w} className="border border-slate-300 px-2 py-1">{w}</th>)}
                 <th className="border border-slate-300 px-2 py-1">Transit</th>
-                <th className="border border-slate-300 px-2 py-1">DD in transit</th>
+                <th className="border border-slate-300 px-2 py-1">In transit</th>
                 <th className="border border-slate-300 px-2 py-1">Total</th>
               </tr>
             </thead>
