@@ -3,7 +3,8 @@ import { cookies } from "next/headers";
 export type SessionUser = {
   id: number;
   name: string;
-  role: "admin" | "purchase" | "sales";
+  role: "admin" | "purchase" | "sales" | "warehouse";
+  warehouse?: string | null;
 };
 
 const COOKIE_NAME = "sauda_session";
