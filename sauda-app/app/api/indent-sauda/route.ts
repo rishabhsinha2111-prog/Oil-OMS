@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic";
 import { NextRequest, NextResponse } from "next/server";
 import { pool, query } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
+import { WAREHOUSES } from "@/lib/warehouses";
 
 export async function GET() {
   const user = getSessionUser();
@@ -48,6 +49,10 @@ export async function POST(req: NextRequest) {
     ? body.lines
     : [{ purchase_sauda_id: body.purchase_sauda_id, qty: body.qty }];
   const notes: string | null = body.notes ?? null;
+  const warehouse: string = String(body.warehouse || "");
+  if (!(WAREHOUSES as readonly string[]).includes(warehouse)) {
+    return NextResponse.json({ error: "Choose the warehouse: DD, Jejuri, Nagpur or Mumbai" }, { status: 400 });
+  }
   const clean = lines.filter((l) => l.purchase_sauda_id && Number(l.qty) > 0);
   if (clean.length === 0) {
     return NextResponse.json({ error: "Add at least one line with a quantity" }, { status: 400 });
@@ -100,9 +105,9 @@ export async function POST(req: NextRequest) {
       }
 
       await client.query(
-        `INSERT INTO indent_sauda (purchase_sauda_id, sales_sauda_id, qty, created_by, notes, batch_id)
-         VALUES ($1,$2,$3,$4,$5,$6)`,
-        [l.purchase_sauda_id, l.sales_sauda_id ?? null, qty, user.name, notes, batch]
+        `INSERT INTO indent_sauda (purchase_sauda_id, sales_sauda_id, qty, created_by, notes, batch_id, warehouse)
+         VALUES ($1,$2,$3,$4,$5,$6,$7)`,
+        [l.purchase_sauda_id, l.sales_sauda_id ?? null, qty, user.name, notes, batch, warehouse]
       );
     }
 
