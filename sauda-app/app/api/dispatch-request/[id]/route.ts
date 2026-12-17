@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic";
 import { NextRequest, NextResponse } from "next/server";
 import { pool, query } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
+import { WAREHOUSES } from "@/lib/warehouses";
 
 // List dispatch requests. Reps see their own; accounts (purchase role) and admin see all.
 export async function GET(req: NextRequest) {
@@ -15,7 +16,7 @@ export async function GET(req: NextRequest) {
   if (status && status !== "all") { params.push(status); where += ` AND dr.status = $${params.length}`; }
   const rows = await query(
     `SELECT dr.id, dr.status, dr.rsm, dr.requested_by, dr.requested_at, dr.decided_by, dr.decided_at, dr.reject_reason,
-            dr.invoice_no, dr.invoiced_at, dr.notes, p.name AS party_name,
+            dr.invoice_no, dr.invoiced_at, dr.notes, dr.warehouse, p.name AS party_name,
             (SELECT json_agg(json_build_object('sales_sauda_id', l.sales_sauda_id, 'qty', l.qty, 'rate', ss.rate, 'item', i.name) ORDER BY i.name, l.id)
                FROM dispatch_request_lines l JOIN sales_sauda ss ON ss.id = l.sales_sauda_id JOIN items i ON i.id = ss.item_id
               WHERE l.request_id = dr.id) AS lines
@@ -31,7 +32,8 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const user = getSessionUser();
   if (!user || (user.role !== "sales" && user.role !== "admin")) return NextResponse.json({ error: "Not authorized" }, { status: 403 });
-  const { lines, notes } = await req.json();
+  const { lines, notes, warehouse } = await req.json();
+  if (!(WAREHOUSES as readonly string[]).includes(String(warehouse))) return NextResponse.json({ error: "Choose the warehouse" }, { status: 400 });
   const items: { sales_sauda_id: number; qty: number }[] = (Array.isArray(lines) ? lines : []).filter((l: any) => Number(l.qty) > 0);
   if (items.length === 0) return NextResponse.json({ error: "Enter a quantity for at least one sauda" }, { status: 400 });
 
@@ -61,8 +63,8 @@ export async function POST(req: NextRequest) {
       seen.set(s.id, (seen.get(s.id) ?? 0) + Number(l.qty));
     }
     const ins = await client.query(
-      `INSERT INTO dispatch_requests (party_id, rsm, requested_by, notes) VALUES ($1,$2,$3,$4) RETURNING id`,
-      [partyId, rsm, user.name, notes || null]
+      `INSERT INTO dispatch_requests (party_id, rsm, requested_by, notes, warehouse) VALUES ($1,$2,$3,$4,$5) RETURNING id`,
+      [partyId, rsm, user.name, notes || null, warehouse]
     );
     for (const l of items) {
       await client.query(`INSERT INTO dispatch_request_lines (request_id, sales_sauda_id, qty) VALUES ($1,$2,$3)`, [ins.rows[0].id, l.sales_sauda_id, Number(l.qty)]);
