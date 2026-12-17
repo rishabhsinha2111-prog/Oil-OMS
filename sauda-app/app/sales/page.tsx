@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import AppHeader from "@/app/components/AppHeader";
+import SalesShell from "@/app/components/SalesShell";
 import SearchSelect from "@/app/components/SearchSelect";
 
 type Sauda = {
@@ -80,10 +80,8 @@ export default function SalesHome() {
     `rounded-full border px-3 py-1 text-xs font-semibold ${tone} ${active ? "ring-2 ring-[#0f2942]/40" : ""}`;
 
   return (
-    <div className="min-h-screen bg-slate-100">
-      <AppHeader subtitle="My saudas" />
-      <main className="max-w-md mx-auto p-4 space-y-3">
-        <a href="/sales/new" className="block text-center bg-[#0f2942] text-white rounded-xl px-3 py-3 text-sm font-semibold">+ New sauda</a>
+    <SalesShell active="mine">
+      <>
 
         <div className="flex gap-2 flex-wrap">
           <button onClick={() => { setChip(""); setStatus("open"); }} className={pill(chip === "" && status === "open", "bg-white border-slate-300 text-slate-900")}>Open {open.length}</button>
@@ -165,7 +163,7 @@ export default function SalesHome() {
             </div>
           );
         })}
-      </main>
-    </div>
+      </>
+    </SalesShell>
   );
 }
