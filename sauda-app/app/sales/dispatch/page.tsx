@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import AppHeader from "@/app/components/AppHeader";
+import SalesShell from "@/app/components/SalesShell";
 import SearchSelect from "@/app/components/SearchSelect";
 
 type Sauda = {
@@ -54,9 +54,8 @@ export default function DispatchPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-100">
-      <AppHeader subtitle="Dispatch request" />
-      <main className="max-w-2xl mx-auto p-4 space-y-3">
+    <SalesShell active="mine" note="Choose which saudas go on this truck. Accounts approve and add the invoice number.">
+      <>
         <a href="/sales" className="text-sm text-slate-500">‹ Back</a>
         <p className="text-sm text-slate-500">Choose a party, then enter how much of each sauda goes on this truck. Accounts approve it and add the invoice number. The rest stays pending.</p>
         <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
@@ -102,7 +101,7 @@ export default function DispatchPage() {
           )}
           {open.length === 0 && <p className="text-sm text-slate-500">You have no approved open saudas.</p>}
         </div>
-      </main>
-    </div>
+      </>
+    </SalesShell>
   );
 }
