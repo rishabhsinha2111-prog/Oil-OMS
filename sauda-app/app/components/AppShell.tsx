@@ -28,7 +28,7 @@ export default function AppShell({ active, note, tabs, wide, children }: { activ
       <header className="bg-white border-b border-slate-200">
         <div className={`${width} mx-auto px-4 py-3 flex items-center justify-between gap-3`}>
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-lg bg-[#0f2942] text-white flex items-center justify-center font-bold text-sm shrink-0">RMC</div>
+            <img src="/logo.png" alt="RMC" className="w-10 h-10 object-contain shrink-0" />
             <div className="min-w-0">
               <div className="font-semibold leading-tight">RMC Oil Sauda</div>
               <div className="text-xs text-slate-500 truncate hidden sm:block">Sauda Management System</div>
