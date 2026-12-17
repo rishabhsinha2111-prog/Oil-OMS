@@ -15,7 +15,7 @@ type Need = {
 };
 type Indent = {
   id: number; item_name: string; party_name: string | null; rate: string; qty: string;
-  status: string; indent_date: string;
+  status: string; indent_date: string; warehouse: string | null; batch_id: string | null; invoice_no: string | null;
 };
 type Line = { needId: string; trancheId: string; qty: string };
 
@@ -32,6 +32,8 @@ export default function IndentPage() {
   const [list, setList] = useState<Indent[]>([]);
   const [lines, setLines] = useState<Line[]>([blank()]);
   const [notes, setNotes] = useState("");
+  const [warehouse, setWarehouse] = useState("");
+  const [inv, setInv] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
   const [ok, setOk] = useState("");
   const [saving, setSaving] = useState(false);
@@ -86,9 +88,10 @@ export default function IndentPage() {
     const payload = lines.filter((l) => l.trancheId && l.needId && Number(l.qty) > 0)
       .map((l) => ({ sales_sauda_id: l.needId ? Number(l.needId) : undefined, purchase_sauda_id: Number(l.trancheId), qty: Number(l.qty) }));
     if (payload.length === 0) { setError("Pick a purchase sauda, a party sauda and a quantity on at least one line"); return; }
+    if (!warehouse) { setError("Choose the warehouse"); return; }
     setSaving(true);
     try {
-      const res = await fetch("/api/indent-sauda", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lines: payload, notes }) });
+      const res = await fetch("/api/indent-sauda", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lines: payload, notes, warehouse }) });
       const data = await res.json();
       if (!res.ok) { setError(data.error || "Could not save"); return; }
       setOk(`Indent placed: ${data.lines} line${data.lines > 1 ? "s" : ""}`);
@@ -97,6 +100,14 @@ export default function IndentPage() {
     } catch {
       setError("Could not reach the server. Check your connection and try again.");
     } finally { setSaving(false); }
+  }
+
+  async function saveInvoice(batch: string) {
+    const v = (inv[batch] || "").trim();
+    if (!v) return;
+    const r = await fetch("/api/indent-sauda/invoice", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ batch_id: batch, invoice_no: v }) });
+    if (!r.ok) { const j = await r.json().catch(() => ({})); alert(j.error || "Could not save"); }
+    loadAll();
   }
 
   async function cancelIndent(id: number) {
@@ -173,6 +184,15 @@ export default function IndentPage() {
 
           <button type="button" onClick={() => setLines([...lines, blank()])} className="w-full border border-dashed border-slate-400 rounded-lg py-2 text-sm text-slate-700 bg-white">+ Add line</button>
 
+          <div>
+            <div className="text-sm text-slate-600 mb-1">Warehouse</div>
+            <div className="grid grid-cols-4 gap-2">
+              {["DD", "Jejuri", "Nagpur", "Mumbai"].map((w) => (
+                <button type="button" key={w} onClick={() => setWarehouse(w)} className={`rounded-lg border py-2 text-sm font-medium ${warehouse === w ? "bg-[#0f2942] text-white border-[#0f2942]" : "bg-white text-slate-700 border-slate-300"}`}>{w}</button>
+              ))}
+            </div>
+            <p className="text-xs text-slate-500 mt-1">Jejuri, Mumbai and Nagpur add to that warehouse&apos;s stock. DD stays in transit until you enter the invoice number.</p>
+          </div>
           <label className="block text-sm text-slate-600">Notes (optional)
             <input className={sel} value={notes} onChange={(e) => setNotes(e.target.value)} />
           </label>
@@ -190,7 +210,13 @@ export default function IndentPage() {
               <div key={ind.id} className="flex items-center justify-between gap-2 px-3 py-2 border-t border-slate-100 first:border-0 text-sm">
                 <div className="min-w-0">
                   <div className="text-slate-900 truncate">{ind.party_name ?? "No party"} · {ind.item_name}</div>
-                  <div className="text-xs text-slate-500">{dmon(ind.indent_date.slice(0, 10))} · @ ₹{Number(ind.rate).toLocaleString("en-IN")} · {ind.status}</div>
+                  <div className="text-xs text-slate-500">{dmon(ind.indent_date.slice(0, 10))} · @ ₹{Number(ind.rate).toLocaleString("en-IN")} · {ind.status}{ind.warehouse ? ` · ${ind.warehouse}` : ""}{ind.invoice_no ? ` · Invoice ${ind.invoice_no}` : ""}</div>
+                  {ind.warehouse === "DD" && !ind.invoice_no && ind.status !== "cancelled" && ind.batch_id && (
+                    <div className="flex gap-1 mt-1">
+                      <input value={inv[ind.batch_id] ?? ""} onChange={(e) => setInv({ ...inv, [ind.batch_id as string]: e.target.value })} placeholder="Invoice no. (takes it out of transit)" className="border border-slate-300 rounded px-2 py-1 text-xs w-52 bg-white text-slate-900" />
+                      <button onClick={() => saveInvoice(ind.batch_id as string)} className="text-xs bg-emerald-700 text-white rounded px-2">Save</button>
+                    </div>
+                  )}
                 </div>
                 <div className="flex items-center gap-3 shrink-0">
                   <b className="tabular-nums">{nf.format(Number(ind.qty))}</b>
