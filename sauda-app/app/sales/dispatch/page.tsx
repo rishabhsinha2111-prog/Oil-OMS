@@ -18,6 +18,7 @@ export default function DispatchPage() {
   const [party, setParty] = useState("");
   const [qtys, setQtys] = useState<Record<number, string>>({});
   const [notes, setNotes] = useState("");
+  const [warehouse, setWarehouse] = useState("");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -42,8 +43,9 @@ export default function DispatchPage() {
     setError("");
     const lines = rows.map((s) => ({ sales_sauda_id: s.id, qty: Number(qtys[s.id] || 0) })).filter((l) => l.qty > 0);
     if (lines.length === 0) { setError("Enter a quantity against at least one sauda"); return; }
+    if (!warehouse) { setError("Choose the warehouse"); return; }
     setSaving(true);
-    const r = await fetch("/api/dispatch-request", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lines, notes }) });
+    const r = await fetch("/api/dispatch-request", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lines, notes, warehouse }) });
     const j = await r.json();
     setSaving(false);
     if (!r.ok) { setError(j.error || "Could not send"); return; }
@@ -83,6 +85,14 @@ export default function DispatchPage() {
           {rows.length > 0 && (
             <>
               <div className="flex justify-between text-sm font-semibold text-slate-900"><span>Total on this request</span><span>{total}</span></div>
+              <div>
+                <div className="text-sm text-slate-600 mb-1">Warehouse</div>
+                <div className="grid grid-cols-4 gap-2">
+                  {["DD", "Jejuri", "Nagpur", "Mumbai"].map((w) => (
+                    <button type="button" key={w} onClick={() => setWarehouse(w)} className={`rounded-lg border py-2 text-sm font-medium ${warehouse === w ? "bg-[#0f2942] text-white border-[#0f2942]" : "bg-white text-slate-700 border-slate-300"}`}>{w}</button>
+                  ))}
+                </div>
+              </div>
               <label className="block text-sm text-slate-600">Note for accounts (optional)
                 <input className="w-full mt-1 border border-slate-300 rounded-lg px-2.5 py-2 bg-white text-slate-900" value={notes} onChange={(e) => setNotes(e.target.value)} />
               </label>
