@@ -83,6 +83,7 @@ export default function DispatchRequestsPage() {
         <div className="flex-1" />
         <div className="w-52"><SearchSelect value={rsm} onChange={setRsm} allLabel="All RSMs" placeholder="All RSMs" options={rsms.map((r) => ({ value: r, label: r }))} /></div>
       </div>
+      {count("approved") > 0 && <div className="flex justify-end"><a href="/api/so-export?all=1" className="text-sm border border-green-700 text-green-800 rounded-lg px-3 py-1.5 bg-white font-semibold">⬇ Export all approved to Excel ({count("approved")})</a></div>}
       {msg && <p className="text-sm text-red-600">{msg}</p>}
       {loaded && grouped.length === 0 && <p className="text-sm text-slate-500 text-center py-8">Nothing here.</p>}
 
@@ -133,7 +134,10 @@ export default function DispatchRequestsPage() {
                       </>
                     )}
                   </div>
-                  <button onClick={() => setOpen({ ...open, [r.id]: !open[r.id] })} className="text-xs border border-slate-300 rounded-lg px-3 py-1.5 bg-white">View items {open[r.id] ? "▲" : "▼"}</button>
+                  <div className="flex gap-2">
+                    {(r.status === "approved" || r.status === "dispatched") && <a href={`/api/so-export?id=${r.id}`} className="text-xs border border-green-700 text-green-800 rounded-lg px-3 py-1.5 bg-white">⬇ Sales order</a>}
+                    <button onClick={() => setOpen({ ...open, [r.id]: !open[r.id] })} className="text-xs border border-slate-300 rounded-lg px-3 py-1.5 bg-white">View items {open[r.id] ? "▲" : "▼"}</button>
+                  </div>
                 </div>
                 {open[r.id] && (
                   <div className="mt-2 space-y-1 text-sm">
