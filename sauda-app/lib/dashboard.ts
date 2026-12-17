@@ -57,13 +57,29 @@ async function position(q: Query, date: string, f: DashFilter, withAvg: boolean)
        JOIN items i ON i.id = ss.item_id JOIN companies c ON c.id = i.company_id
        WHERE ${SIKOF} AND ss.approval_status = 'approved' ${SALES_FILTER} GROUP BY 1`, p3),
     q(
-      `SELECT report_product_id AS pid,
-              COALESCE(SUM(qty) FILTER (WHERE location <> 'Transit'),0) AS stock,
-              COALESCE(SUM(qty) FILTER (WHERE location = 'Transit'),0) AS transit,
-              MAX(stock_date)::text AS stock_date
-       FROM stock_levels
-       WHERE stock_date = (SELECT MAX(stock_date) FROM stock_levels WHERE stock_date <= $1::date)
-       GROUP BY 1`, p1),
+      `SELECT pid, COALESCE(SUM(stock),0) AS stock, COALESCE(SUM(transit),0) AS transit, MAX(sd) AS stock_date FROM (
+         SELECT report_product_id AS pid,
+                SUM(qty) FILTER (WHERE location <> 'Transit') AS stock,
+                SUM(qty) FILTER (WHERE location = 'Transit') AS transit,
+                MAX(stock_date)::text AS sd
+         FROM stock_levels
+         WHERE stock_date = (SELECT MAX(stock_date) FROM stock_levels WHERE stock_date <= $1::date)
+         GROUP BY 1
+         UNION ALL
+         -- Indents placed after the stock sheet: Jejuri/Mumbai/Nagpur go straight into stock,
+         -- DD stays in transit until Ganesh enters the invoice number.
+         SELECT i.report_product_id AS pid,
+                SUM(ind.qty) FILTER (WHERE ind.warehouse IN ('Jejuri','Mumbai','Nagpur')
+                  AND ind.indent_date > COALESCE((SELECT MAX(stock_date) FROM stock_levels WHERE stock_date <= $1::date), DATE '1900-01-01')) AS stock,
+                SUM(ind.qty) FILTER (WHERE ind.warehouse = 'DD'
+                  AND (ind.invoiced_at IS NULL OR (ind.invoiced_at AT TIME ZONE 'Asia/Kolkata')::date > $1::date)) AS transit,
+                NULL::text AS sd
+         FROM indent_sauda ind
+         JOIN purchase_sauda ps ON ps.id = ind.purchase_sauda_id
+         JOIN items i ON i.id = ps.item_id
+         WHERE ind.status <> 'cancelled' AND ind.indent_date <= $1::date AND i.report_product_id IS NOT NULL
+         GROUP BY 1
+       ) t GROUP BY pid`, p1),
     withAvg
       ? q(
           `SELECT pid, SUM(rem * rate) / NULLIF(SUM(rem),0) AS avg_rate FROM (
@@ -94,7 +110,7 @@ async function position(q: Query, date: string, f: DashFilter, withAvg: boolean)
     sLiftedTo: toMap(sl, "lifted_to"), sLiftedOn: toMap(sl, "lifted_on"),
     avgSell: withAvg ? toMap(as_, "avg_rate") : undefined,
     stock: toMap(st, "stock"), transit: toMap(st, "transit"),
-    stockDate: st.length ? String(st[0].stock_date) : null,
+    stockDate: (st.find((r: any) => r.stock_date) as any)?.stock_date ?? null,
   };
 }
 
