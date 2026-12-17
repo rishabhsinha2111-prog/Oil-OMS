@@ -30,7 +30,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Not authorized" }, { status: 403 });
   }
 
-  const { party_id, item_id, qty, rate, payment_terms, location, booking_date, notes } =
+  const { party_id, item_id, qty, rate, payment_terms, location, booking_date, notes, list_rate } =
     await req.json();
 
   if (!party_id || !item_id || !qty || !rate) {
@@ -58,13 +58,13 @@ export async function POST(req: NextRequest) {
 
   const rows = await query(
     `INSERT INTO sales_sauda
-      (party_id, item_id, qty, rate, payment_terms, location, booking_date, created_by, notes, expiry_date, approval_status, approved_by, approved_on)
+      (party_id, item_id, qty, rate, payment_terms, location, booking_date, created_by, notes, expiry_date, approval_status, approved_by, approved_on, list_rate)
      VALUES ($1,$2,$3,$4,$5,$6, $7::date, $8, $9, $10::date,
              CASE WHEN $11 = 'admin' THEN 'approved' ELSE 'pending' END,
              CASE WHEN $11 = 'admin' THEN $8 ELSE NULL END,
-             CASE WHEN $11 = 'admin' THEN now() ELSE NULL END)
+             CASE WHEN $11 = 'admin' THEN now() ELSE NULL END, $12)
      RETURNING *`,
-    [party_id, item_id, qty, rate, payment_terms ?? null, location ?? null, bookedOn, user.name, notes ?? null, expiry.toISOString().slice(0, 10), user.role]
+    [party_id, item_id, qty, rate, payment_terms ?? null, location ?? null, bookedOn, user.name, notes ?? null, expiry.toISOString().slice(0, 10), user.role, Number(list_rate) > 0 ? Number(list_rate) : null]
   );
 
   return NextResponse.json(rows[0]);
