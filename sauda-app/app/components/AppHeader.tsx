@@ -7,12 +7,14 @@ const ROLE_LABEL: Record<string, string> = {
   admin: "Admin",
   purchase: "Purchase",
   sales: "Sales",
+  warehouse: "Warehouse",
 };
 
 const ROLE_COLOR: Record<string, string> = {
   admin: "bg-indigo-600",
   purchase: "bg-amber-600",
   sales: "bg-emerald-600",
+  warehouse: "bg-green-700",
 };
 
 export default function AppHeader({ subtitle }: { subtitle?: string }) {
