@@ -4,6 +4,7 @@ const ROLE_HOME: Record<string, string> = {
   admin: "/dashboard",
   purchase: "/purchase",
   sales: "/sales",
+  warehouse: "/warehouse",
 };
 
 export function middleware(req: NextRequest) {
@@ -28,6 +29,9 @@ export function middleware(req: NextRequest) {
       return NextResponse.redirect(new URL(ROLE_HOME[user.role] ?? "/login", req.url));
     }
     if (pathname.startsWith("/dispatch-requests") && user.role !== "purchase" && user.role !== "admin") {
+      return NextResponse.redirect(new URL(ROLE_HOME[user.role] ?? "/login", req.url));
+    }
+    if (pathname === "/warehouse" && user.role !== "warehouse" && user.role !== "admin") {
       return NextResponse.redirect(new URL(ROLE_HOME[user.role] ?? "/login", req.url));
     }
     if (pathname.startsWith("/pricelist") && user.role !== "admin") {
