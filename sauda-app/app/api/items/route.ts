@@ -11,11 +11,11 @@ export async function GET(req: NextRequest) {
 
   const rows = companyId
     ? await query(
-        `SELECT id, name, category, company_id FROM items WHERE active = true AND company_id = $1 ORDER BY name`,
+        `SELECT id, name, category, company_id, report_product_id FROM items WHERE active = true AND company_id = $1 ORDER BY name`,
         [companyId]
       )
     : await query(
-        `SELECT id, name, category, company_id FROM items WHERE active = true ORDER BY name`
+        `SELECT id, name, category, company_id, report_product_id FROM items WHERE active = true ORDER BY name`
       );
 
   return NextResponse.json(rows);
