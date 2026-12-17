@@ -30,6 +30,12 @@ export function middleware(req: NextRequest) {
     if (pathname.startsWith("/dispatch-requests") && user.role !== "purchase" && user.role !== "admin") {
       return NextResponse.redirect(new URL(ROLE_HOME[user.role] ?? "/login", req.url));
     }
+    if (pathname.startsWith("/pricelist") && user.role !== "admin") {
+      return NextResponse.redirect(new URL(ROLE_HOME[user.role] ?? "/login", req.url));
+    }
+    if (pathname.startsWith("/warehouse-stock") && user.role !== "purchase" && user.role !== "admin") {
+      return NextResponse.redirect(new URL(ROLE_HOME[user.role] ?? "/login", req.url));
+    }
     if (pathname.startsWith("/dashboard") && user.role !== "admin") {
       return NextResponse.redirect(new URL(ROLE_HOME[user.role] ?? "/login", req.url));
     }
