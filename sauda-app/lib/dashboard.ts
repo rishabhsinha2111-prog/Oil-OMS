@@ -69,10 +69,11 @@ async function position(q: Query, date: string, f: DashFilter, withAvg: boolean)
          -- Indents placed after the stock sheet: Jejuri/Mumbai/Nagpur go straight into stock,
          -- DD stays in transit until Ganesh enters the invoice number.
          SELECT i.report_product_id AS pid,
-                SUM(ind.qty) FILTER (WHERE ind.warehouse IN ('Jejuri','Mumbai','Nagpur')
-                  AND ind.indent_date > COALESCE((SELECT MAX(stock_date) FROM stock_levels WHERE stock_date <= $1::date), DATE '1900-01-01')) AS stock,
-                SUM(ind.qty) FILTER (WHERE ind.warehouse = 'DD'
-                  AND (ind.invoiced_at IS NULL OR (ind.invoiced_at AT TIME ZONE 'Asia/Kolkata')::date > $1::date)) AS transit,
+                SUM(ind.qty) FILTER (WHERE ind.warehouse IN ('Jejuri','Mumbai','Nagpur') AND ind.received_at IS NOT NULL
+                  AND (ind.received_at AT TIME ZONE 'Asia/Kolkata')::date <= $1::date
+                  AND (ind.received_at AT TIME ZONE 'Asia/Kolkata')::date > COALESCE((SELECT MAX(stock_date) FROM stock_levels WHERE stock_date <= $1::date), DATE '1900-01-01')) AS stock,
+                SUM(ind.qty) FILTER (WHERE (ind.warehouse = 'DD' AND (ind.invoiced_at IS NULL OR (ind.invoiced_at AT TIME ZONE 'Asia/Kolkata')::date > $1::date))
+                  OR (ind.warehouse IN ('Jejuri','Mumbai','Nagpur') AND (ind.received_at IS NULL OR (ind.received_at AT TIME ZONE 'Asia/Kolkata')::date > $1::date))) AS transit,
                 NULL::text AS sd
          FROM indent_sauda ind
          JOIN purchase_sauda ps ON ps.id = ind.purchase_sauda_id
