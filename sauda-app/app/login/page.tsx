@@ -27,6 +27,7 @@ export default function LoginPage() {
       }
       if (data.role === "purchase") router.push("/purchase");
       else if (data.role === "sales") router.push("/sales");
+      else if (data.role === "warehouse") router.push("/warehouse");
       else router.push("/dashboard");
       router.refresh();
     } finally {
