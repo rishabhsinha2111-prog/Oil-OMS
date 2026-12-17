@@ -5,13 +5,16 @@ import AppShell from "@/app/components/AppShell";
 
 type Line = { sales_sauda_id: number; qty: string; item: string };
 type Req = { id: number; status: string; rsm: string | null; requested_by: string; requested_at: string; party_name: string; warehouse: string | null; invoice_no: string | null; invoiced_at: string | null; notes: string | null; lines: Line[] };
+type Batch = { batch_id: string; warehouse: string; vehicle_mt: string | null; indent_date: string; created_by: string; received_at: string | null; lines: { ids: number[]; item_name: string; qty: number; indent_qty: number }[] };
 const nf = new Intl.NumberFormat("en-IN");
 const dt = (d: string) => new Date(d).toLocaleString("en-GB", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" });
 const units = (r: Req) => r.lines.reduce((a, l) => a + Number(l.qty), 0);
 
 export default function WarehousePage() {
   const [rows, setRows] = useState<Req[]>([]);
-  const [tab, setTab] = useState<"todo" | "done">("todo");
+  const [tab, setTab] = useState<"todo" | "incoming" | "done">("todo");
+  const [incoming, setIncoming] = useState<Batch[]>([]);
+  const [recv, setRecv] = useState<Record<string, string>>({});
   const [inv, setInv] = useState<Record<number, string>>({});
   const [open, setOpen] = useState<Record<number, boolean>>({});
   const [msg, setMsg] = useState("");
@@ -20,11 +23,25 @@ export default function WarehousePage() {
   function load() {
     fetch("/api/dispatch-request?status=all").then((r) => r.json()).then((j) => { setRows(Array.isArray(j) ? j : []); setLoaded(true); });
   }
-  useEffect(load, []);
+  function loadIncoming() {
+    fetch("/api/indent-sauda/incoming").then((r) => r.json()).then((j) => setIncoming(Array.isArray(j) ? j : []));
+  }
+  useEffect(() => { load(); loadIncoming(); }, []);
+
+  async function confirmBatch(b: Batch) {
+    setMsg("");
+    const lines = b.lines.map((l) => ({ ids: l.ids, received: Number(recv[b.batch_id + ":" + l.ids[0]] ?? l.qty) }));
+    const short = lines.filter((l, i) => l.received < b.lines[i].qty);
+    if (short.length && !confirm(`${short.length} line(s) are short. Only the received quantity will count in stock; the rest goes back to pending purchase. Confirm?`)) return;
+    const r = await fetch("/api/indent-sauda/receive", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ batch_id: b.batch_id, lines }) });
+    const j = await r.json();
+    if (!r.ok) setMsg(j.error || "Something went wrong");
+    loadIncoming();
+  }
 
   const todo = rows.filter((r) => r.status === "approved");
   const done = rows.filter((r) => r.status === "dispatched");
-  const shown = tab === "todo" ? todo : done;
+  const shown = tab === "done" ? done : todo;
 
   async function dispatch(id: number) {
     setMsg("");
@@ -40,10 +57,38 @@ export default function WarehousePage() {
 
   return (
     <AppShell note="You see approved requests to dispatch for your warehouse, with quantities only. Enter the invoice number when you mark a request dispatched. No pricing shown.">
-      <div className="flex gap-2">{tabBtn("todo", `To dispatch (${todo.length})`)}{tabBtn("done", `Dispatched (${done.length})`)}</div>
+      <div className="flex gap-2">{tabBtn("todo", `To dispatch (${todo.length})`)}{tabBtn("incoming", `Incoming (${incoming.length})`)}{tabBtn("done", `Dispatched (${done.length})`)}</div>
       {msg && <p className="text-sm text-red-600">{msg}</p>}
-      <div className="bg-white border border-slate-200 rounded-xl p-3 space-y-3">
-        <div className="text-xs font-semibold tracking-wide text-slate-500">{tab === "todo" ? "APPROVED REQUESTS READY TO DISPATCH (QUANTITIES ONLY)" : "DISPATCHED"}</div>
+      {tab === "incoming" && (
+        <div className="space-y-3">
+          {incoming.length === 0 && <p className="text-sm text-slate-500 text-center py-6">No vehicles on the way.</p>}
+          {incoming.map((b) => (
+            <div key={b.batch_id} className="bg-white border border-slate-200 rounded-xl p-4">
+              <div className="flex justify-between gap-2">
+                <div>
+                  <div className="font-semibold text-slate-900">Vehicle to {b.warehouse}{b.vehicle_mt ? ` · ${Number(b.vehicle_mt)} MT` : ""}</div>
+                  <div className="text-xs text-slate-500">Indent date {b.indent_date.split("-").reverse().join("-")} · by {b.created_by}</div>
+                </div>
+                <span className="h-fit text-xs font-semibold rounded-full px-2.5 py-1 bg-amber-100 text-amber-800">On the way</span>
+              </div>
+              <div className="mt-3 text-xs font-semibold tracking-wide text-slate-500 flex justify-between"><span>PRODUCT</span><span>INDENTED · RECEIVED</span></div>
+              {b.lines.map((l) => (
+                <div key={l.ids[0]} className="flex items-center justify-between gap-3 py-2 border-t border-slate-100 text-sm">
+                  <span className="text-slate-800 min-w-0">{l.item_name}</span>
+                  <span className="flex items-center gap-3 shrink-0">
+                    <span className="text-slate-500 tabular-nums">{nf.format(l.qty)}</span>
+                    <input type="number" min={0} max={l.qty} value={recv[b.batch_id + ":" + l.ids[0]] ?? String(l.qty)} onChange={(e) => setRecv({ ...recv, [b.batch_id + ":" + l.ids[0]]: e.target.value })}
+                      className="w-24 border border-slate-300 rounded-lg px-2 py-1.5 text-right bg-white text-slate-900" />
+                  </span>
+                </div>
+              ))}
+              <button onClick={() => confirmBatch(b)} className="mt-3 w-full bg-green-800 text-white rounded-lg py-2.5 text-sm font-semibold">Confirm received, add to stock</button>
+            </div>
+          ))}
+        </div>
+      )}
+      {tab !== "incoming" && <div className="bg-white border border-slate-200 rounded-xl p-3 space-y-3">
+        <div className="text-xs font-semibold tracking-wide text-slate-500">{tab !== "done" ? "APPROVED REQUESTS READY TO DISPATCH (QUANTITIES ONLY)" : "DISPATCHED"}</div>
         {loaded && shown.length === 0 && <p className="text-sm text-slate-500 text-center py-6">Nothing here.</p>}
         {shown.map((r) => (
           <div key={r.id} className="border border-slate-200 rounded-xl p-4">
@@ -74,7 +119,7 @@ export default function WarehousePage() {
             )}
           </div>
         ))}
-      </div>
+      </div>}
     </AppShell>
   );
 }
