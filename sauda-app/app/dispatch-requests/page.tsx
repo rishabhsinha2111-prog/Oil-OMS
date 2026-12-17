@@ -7,7 +7,7 @@ import SearchSelect from "@/app/components/SearchSelect";
 type Line = { sales_sauda_id: number; qty: string; rate: string; item: string };
 type Req = {
   id: number; status: string; rsm: string | null; requested_by: string; requested_at: string; party_name: string;
-  invoice_no: string | null; invoiced_at: string | null; reject_reason: string | null; notes: string | null; lines: Line[];
+  warehouse: string | null; invoice_no: string | null; invoiced_at: string | null; reject_reason: string | null; notes: string | null; lines: Line[];
 };
 const nf = new Intl.NumberFormat("en-IN");
 const dt = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "2-digit", month: "short", timeZone: "Asia/Kolkata" });
@@ -86,7 +86,7 @@ export default function DispatchRequestsPage() {
             {reqs.map((r) => (
               <div key={r.id} className="px-4 py-3 border-t border-slate-100 space-y-2">
                 <div className="flex justify-between gap-2">
-                  <div className="font-medium text-slate-900 text-sm">{r.party_name}</div>
+                  <div className="font-medium text-slate-900 text-sm">{r.party_name}{r.warehouse && <span className="ml-2 text-xs rounded-full bg-slate-100 border border-slate-300 px-2 py-0.5 text-slate-700">{r.warehouse}</span>}</div>
                   <div className="text-xs text-slate-500 shrink-0">#{r.id} · {dt(r.requested_at)} · by {r.requested_by}</div>
                 </div>
                 <div className="text-sm space-y-0.5">
