@@ -13,10 +13,11 @@ export async function GET(req: NextRequest) {
   const params: any[] = [];
   let where = "WHERE 1=1";
   if (user.role === "sales") { params.push(user.name); where += ` AND dr.requested_by = $${params.length}`; }
+  if (user.role === "warehouse") { params.push(user.warehouse || ""); where += ` AND dr.warehouse = $${params.length} AND dr.status IN ('approved','dispatched')`; }
   if (status && status !== "all") { params.push(status); where += ` AND dr.status = $${params.length}`; }
   const rows = await query(
     `SELECT dr.id, dr.status, dr.rsm, dr.requested_by, dr.requested_at, dr.decided_by, dr.decided_at, dr.reject_reason,
-            dr.invoice_no, dr.invoiced_at, dr.notes, dr.warehouse, p.name AS party_name,
+            dr.invoice_no, dr.invoiced_at, dr.notes, dr.warehouse, dr.hold_reason, p.name AS party_name,
             (SELECT json_agg(json_build_object('sales_sauda_id', l.sales_sauda_id, 'qty', l.qty, 'rate', ss.rate, 'item', i.name) ORDER BY i.name, l.id)
                FROM dispatch_request_lines l JOIN sales_sauda ss ON ss.id = l.sales_sauda_id JOIN items i ON i.id = ss.item_id
               WHERE l.request_id = dr.id) AS lines
@@ -25,6 +26,10 @@ export async function GET(req: NextRequest) {
      ORDER BY dr.requested_at DESC LIMIT 500`,
     params
   );
+  // Warehouse managers see quantities only, never pricing.
+  if (user.role === "warehouse") {
+    for (const r of rows as any[]) for (const l of r.lines ?? []) delete l.rate;
+  }
   return NextResponse.json(rows);
 }
 
