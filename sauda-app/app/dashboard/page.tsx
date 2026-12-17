@@ -124,6 +124,8 @@ export default function DashboardPage() {
           <div className="flex-1" />
           <a href="/approvals" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Approvals{nPending ? ` (${nPending})` : ""}</a>
           <a href="/dispatch-requests" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Dispatch requests</a>
+          <a href="/warehouse-stock" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Warehouse stock</a>
+          <a href="/pricelist" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Price list</a>
           <a href="/stock-upload" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Upload stock</a>
           <a href="/pending" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Pending list</a>
           <a href={`/api/dashboard/export?${qs}`} className="bg-[#0f2942] text-white rounded-lg px-3 py-2 text-sm font-medium hover:bg-[#16395a]">Export Excel</a>
