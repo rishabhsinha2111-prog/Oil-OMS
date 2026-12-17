@@ -26,6 +26,7 @@ export default function NewSaudaPage() {
   const [cat, setCat] = useState("");
   const [qty, setQty] = useState<Record<number, string>>({});
   const [rate, setRate] = useState<Record<number, string>>({});
+  const [listRate, setListRate] = useState<Record<number, number>>({});
   const [terms, setTerms] = useState("7 day");
   const [location, setLocation] = useState("");
   const [date, setDate] = useState(todayIST());
@@ -55,6 +56,19 @@ export default function NewSaudaPage() {
 
   const lines = items.filter((i) => Number(qty[i.id]) > 0);
   const totalUnits = lines.reduce((a, i) => a + Number(qty[i.id]), 0);
+  // Rates from today's price list fill in by themselves (first warehouse that has one). The rep can edit them.
+  useEffect(() => {
+    const r: Record<number, string> = {}, l: Record<number, number> = {};
+    for (const i of items) {
+      const pr = i.report_product_id ? rates[i.report_product_id] : undefined;
+      const w = pr ? ["Jejuri", "Mumbai", "Nagpur", "DD"].find((x) => pr[x]) : undefined;
+      if (pr && w) { r[i.id] = String(pr[w].rate); l[i.id] = pr[w].rate; }
+    }
+    setRate((old) => ({ ...r, ...old }));
+    setListRate((old) => ({ ...l, ...old }));
+    // eslint-disable-next-line
+  }, [rates, items]);
+
   const setQ = (id: number, v: number) => setQty({ ...qty, [id]: v > 0 ? String(v) : "" });
 
   async function book() {
@@ -78,7 +92,7 @@ export default function NewSaudaPage() {
       for (const i of lines) {
         const r = await fetch("/api/sales-sauda", {
           method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ party_id: Number(pid), item_id: i.id, qty: Number(qty[i.id]), rate: Number(rate[i.id]), payment_terms: terms, booking_date: date, location }),
+          body: JSON.stringify({ party_id: Number(pid), item_id: i.id, qty: Number(qty[i.id]), rate: Number(rate[i.id]), payment_terms: terms, booking_date: date, location, list_rate: listRate[i.id] ?? null }),
         });
         if (!r.ok) { const j = await r.json().catch(() => ({})); failed.push(`${i.name}: ${j.error || "not saved"}`); }
       }
@@ -140,10 +154,13 @@ export default function NewSaudaPage() {
               <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
                 <span className="text-slate-500">Price list:</span>
                 {WH.filter((w) => pr[w]).map((w) => (
-                  <button key={w} type="button" onClick={() => setRate({ ...rate, [i.id]: String(pr[w].rate) })}
+                  <button key={w} type="button" onClick={() => { setRate({ ...rate, [i.id]: String(pr[w].rate) }); setListRate({ ...listRate, [i.id]: pr[w].rate }); }}
                     className="rounded-full border border-slate-300 px-2 py-0.5 text-slate-700 hover:bg-slate-50">{w} ₹{pr[w].rate.toLocaleString("en-IN")}</button>
                 ))}
               </div>
+            )}
+            {listRate[i.id] && Number(rate[i.id]) > 0 && Number(rate[i.id]) !== listRate[i.id] && (
+              <div className="mt-2 text-xs text-amber-700">List ₹{listRate[i.id].toLocaleString("en-IN")} · your rate ₹{Number(rate[i.id]).toLocaleString("en-IN")} ({Number(rate[i.id]) - listRate[i.id] > 0 ? "+" : ""}{Number(rate[i.id]) - listRate[i.id]}). Admin will see this change on approval.</div>
             )}
             <div className="mt-3 flex items-center justify-between gap-3">
               <label className="text-xs text-slate-500 flex items-center gap-2">Rate ₹
