@@ -53,6 +53,10 @@ export async function POST(req: NextRequest) {
   if (!(WAREHOUSES as readonly string[]).includes(warehouse)) {
     return NextResponse.json({ error: "Choose the warehouse: DD, Jejuri, Nagpur or Mumbai" }, { status: 400 });
   }
+  const vehicle = body.vehicle_mt === undefined || body.vehicle_mt === null || body.vehicle_mt === "" ? null : Number(body.vehicle_mt);
+  if (vehicle !== null && ![10, 17, 21, 25, 30].includes(vehicle)) {
+    return NextResponse.json({ error: "Choose the vehicle size: 10, 17, 21, 25 or 30 MT" }, { status: 400 });
+  }
   const clean = lines.filter((l) => l.purchase_sauda_id && Number(l.qty) > 0);
   if (clean.length === 0) {
     return NextResponse.json({ error: "Add at least one line with a quantity" }, { status: 400 });
@@ -105,9 +109,9 @@ export async function POST(req: NextRequest) {
       }
 
       await client.query(
-        `INSERT INTO indent_sauda (purchase_sauda_id, sales_sauda_id, qty, created_by, notes, batch_id, warehouse)
-         VALUES ($1,$2,$3,$4,$5,$6,$7)`,
-        [l.purchase_sauda_id, l.sales_sauda_id ?? null, qty, user.name, notes, batch, warehouse]
+        `INSERT INTO indent_sauda (purchase_sauda_id, sales_sauda_id, qty, indent_qty, created_by, notes, batch_id, warehouse, vehicle_mt)
+         VALUES ($1,$2,$3,$3,$4,$5,$6,$7,$8)`,
+        [l.purchase_sauda_id, l.sales_sauda_id ?? null, qty, user.name, notes, batch, warehouse, vehicle]
       );
     }
 
