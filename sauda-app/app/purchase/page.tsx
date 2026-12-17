@@ -111,6 +111,9 @@ export default function PurchasePage() {
         <a href="/dispatch-requests" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm font-medium whitespace-nowrap text-slate-700 hover:bg-slate-50 transition-colors">
           Dispatch requests
         </a>
+        <a href="/warehouse-stock" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm font-medium whitespace-nowrap text-slate-700 hover:bg-slate-50 transition-colors">
+          Warehouse stock
+        </a>
         <a href="/stock-upload" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm font-medium whitespace-nowrap text-slate-700 hover:bg-slate-50 transition-colors">
           Upload stock
         </a>
