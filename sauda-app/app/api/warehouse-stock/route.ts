@@ -8,7 +8,7 @@ import { cleanDate, todayIST } from "@/lib/dates";
 // Warehouse-wise stock: the latest stock sheet on or before the date, plus indents placed after it.
 export async function GET(req: NextRequest) {
   const user = getSessionUser();
-  if (!user || (user.role !== "admin" && user.role !== "purchase")) return NextResponse.json({ error: "Not authorized" }, { status: 403 });
+  if (!user) return NextResponse.json({ error: "Not authorized" }, { status: 403 });
   const date = cleanDate(req.nextUrl.searchParams.get("date") || todayIST());
 
   const products = await query<any>(`SELECT id, name, category FROM report_products ORDER BY sort_order`);
