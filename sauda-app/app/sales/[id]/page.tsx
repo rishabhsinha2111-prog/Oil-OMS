@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import AppHeader from "@/app/components/AppHeader";
+import SalesShell from "@/app/components/SalesShell";
 
 const nf = new Intl.NumberFormat("en-IN");
 const dmy = (d: string | null) => (d ? d.slice(0, 10).split("-").reverse().join("-") : "–");
@@ -30,9 +30,8 @@ export default function SaudaHistory({ params }: { params: { id: string } }) {
   const open = s && s.status === "booked" && pending > 0;
 
   return (
-    <div className="min-h-screen bg-slate-100">
-      <AppHeader subtitle="Sauda history" />
-      <main className="max-w-2xl mx-auto p-4 space-y-3">
+    <SalesShell active="mine" note="Full trail for this sauda. Nothing is ever deleted.">
+      <>
         <a href="/sales" className="text-sm text-slate-500">‹ Back</a>
         {error && <p className="text-red-600 text-sm">{error}</p>}
         {s && (
@@ -79,7 +78,7 @@ export default function SaudaHistory({ params }: { params: { id: string } }) {
             {open && <button onClick={cancel} className="w-full border border-red-300 text-red-600 rounded-lg py-2 text-sm bg-white">Cancel sauda (reason required)</button>}
           </>
         )}
-      </main>
-    </div>
+      </>
+    </SalesShell>
   );
 }
