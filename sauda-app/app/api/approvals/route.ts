@@ -4,18 +4,21 @@ import { NextRequest, NextResponse } from "next/server";
 import { query } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   const user = getSessionUser();
   if (!user || user.role !== "admin") return NextResponse.json({ error: "Not authorized" }, { status: 403 });
+  const st = req.nextUrl.searchParams.get("status") || "pending";
+  const where = st === "all" ? "ss.approval_status IN ('pending','approved','rejected')" : `ss.approval_status = '${st === "approved" ? "approved" : st === "rejected" ? "rejected" : "pending"}'`;
   const rows = await query(
-    `SELECT ss.id, ss.qty, ss.rate, ss.booking_date::text AS booking_date, ss.created_by,
+    `SELECT ss.id, ss.qty, ss.rate, ss.list_rate, ss.booking_date::text AS booking_date, ss.created_by, ss.approval_status, ss.approved_by,
+            ss.approved_on::text AS approved_on, ss.reject_reason,
             COALESCE(NULLIF(btrim(p.salesman_name),''), ss.created_by) AS rsm,
             p.name AS party_name, i.name AS item_name
      FROM sales_sauda ss
      JOIN parties p ON p.id = ss.party_id
      JOIN items i ON i.id = ss.item_id
-     WHERE ss.approval_status = 'pending' AND ss.status = 'booked'
-     ORDER BY rsm, p.name, ss.booking_date, ss.id`
+     WHERE ${where} ${st === "pending" ? "" : "AND ss.approved_on >= now() - interval '30 days'"}
+     ORDER BY rsm, p.name, ss.booking_date DESC, ss.id DESC LIMIT 1500`
   );
   return NextResponse.json(rows);
 }
