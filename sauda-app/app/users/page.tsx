@@ -1,0 +1,92 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import AppHeader from "@/app/components/AppHeader";
+
+type U = { id: number; name: string; role: string; pin: string; active: boolean; warehouse: string | null };
+const ROLE_LABEL: Record<string, string> = { admin: "Admin", purchase: "Purchase / Accounts", sales: "Sales", warehouse: "Warehouse" };
+
+export default function UsersPage() {
+  const [rows, setRows] = useState<U[]>([]);
+  const [name, setName] = useState("");
+  const [role, setRole] = useState("sales");
+  const [pin, setPin] = useState("");
+  const [wh, setWh] = useState("Jejuri");
+  const [msg, setMsg] = useState("");
+  const [err, setErr] = useState("");
+
+  function load() { fetch("/api/users").then((r) => r.json()).then((j) => setRows(Array.isArray(j) ? j : [])); }
+  useEffect(load, []);
+
+  async function add(e: React.FormEvent) {
+    e.preventDefault(); setErr(""); setMsg("");
+    const r = await fetch("/api/users", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, role, pin, warehouse: wh }) });
+    const j = await r.json();
+    if (!r.ok) { setErr(j.error || "Could not add"); return; }
+    setMsg(`${name} added. Login: name "${name}" and PIN ${pin}.`);
+    setName(""); setPin(""); load();
+  }
+  async function patch(body: any) {
+    setErr(""); setMsg("");
+    const r = await fetch("/api/users", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const j = await r.json();
+    if (!r.ok) setErr(j.error || "Could not save"); else load();
+  }
+  const changePin = (u: U) => { const v = prompt(`New 4-digit PIN for ${u.name}`); if (v) patch({ id: u.id, pin: v.trim() }); };
+
+  const field = "w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white text-slate-900";
+  return (
+    <div className="min-h-screen bg-slate-100">
+      <AppHeader subtitle="Users" />
+      <main className="max-w-3xl mx-auto p-4 space-y-4">
+        <div>
+          <a href="/dashboard" className="text-sm text-slate-500">‹ Dashboard</a>
+          <h1 className="text-lg font-semibold text-slate-900">Users</h1>
+        </div>
+
+        <form onSubmit={add} className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+          <div className="text-sm font-semibold text-slate-900">Add new user</div>
+          <div className="grid sm:grid-cols-2 gap-3">
+            <label className="text-sm text-slate-600">Name
+              <input className={field + " mt-1"} value={name} onChange={(e) => setName(e.target.value)} placeholder="Full name as the sales rep appears on parties" />
+            </label>
+            <label className="text-sm text-slate-600">4-digit PIN
+              <input className={field + " mt-1"} inputMode="numeric" maxLength={4} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))} placeholder="e.g. 4821" />
+            </label>
+            <label className="text-sm text-slate-600">Role
+              <select className={field + " mt-1"} value={role} onChange={(e) => setRole(e.target.value)}>
+                {Object.entries(ROLE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              </select>
+            </label>
+            {role === "warehouse" && (
+              <label className="text-sm text-slate-600">Warehouse
+                <select className={field + " mt-1"} value={wh} onChange={(e) => setWh(e.target.value)}>
+                  {["Jejuri", "Mumbai", "Nagpur"].map((w) => <option key={w}>{w}</option>)}
+                </select>
+              </label>
+            )}
+          </div>
+          {role === "sales" && <p className="text-xs text-slate-500">A sales rep only sees the parties mapped to the same name, so type the name exactly as it appears against the parties.</p>}
+          {err && <p className="text-sm text-red-600">{err}</p>}
+          {msg && <p className="text-sm text-emerald-700">{msg}</p>}
+          <button className="bg-[#0f2942] text-white rounded-lg px-4 py-2 text-sm font-semibold">Add user</button>
+        </form>
+
+        <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+          {rows.map((u) => (
+            <div key={u.id} className={`flex items-center justify-between gap-2 px-4 py-3 border-t border-slate-100 first:border-0 ${u.active ? "" : "opacity-50"}`}>
+              <div className="min-w-0">
+                <div className="font-medium text-slate-900">{u.name}{!u.active && <span className="ml-2 text-xs text-red-600">switched off</span>}</div>
+                <div className="text-xs text-slate-500">{ROLE_LABEL[u.role] ?? u.role}{u.warehouse ? ` · ${u.warehouse}` : ""} · PIN {u.pin}</div>
+              </div>
+              <div className="flex gap-2 shrink-0">
+                <button onClick={() => changePin(u)} className="text-xs border border-slate-300 rounded-lg px-3 py-1.5 bg-white">Change PIN</button>
+                <button onClick={() => patch({ id: u.id, active: !u.active })} className="text-xs border border-slate-300 rounded-lg px-3 py-1.5 bg-white">{u.active ? "Switch off" : "Switch on"}</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </main>
+    </div>
+  );
+}
