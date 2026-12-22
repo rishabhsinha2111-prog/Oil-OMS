@@ -14,6 +14,7 @@ export default function UsersPage() {
   const [wh, setWh] = useState("Jejuri");
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
+  const [edit, setEdit] = useState<{ id: number; name: string; role: string; pin: string; warehouse: string } | null>(null);
 
   function load() { fetch("/api/users").then((r) => r.json()).then((j) => setRows(Array.isArray(j) ? j : [])); }
   useEffect(load, []);
@@ -31,6 +32,14 @@ export default function UsersPage() {
     const r = await fetch("/api/users", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const j = await r.json();
     if (!r.ok) setErr(j.error || "Could not save"); else load();
+  }
+  async function saveEdit() {
+    if (!edit) return;
+    setErr(""); setMsg("");
+    const r = await fetch("/api/users", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(edit) });
+    const j = await r.json();
+    if (!r.ok) { setErr(j.error || "Could not save"); return; }
+    setMsg("Saved."); setEdit(null); load();
   }
   const changePin = (u: U) => { const v = prompt(`New 4-digit PIN for ${u.name}`); if (v) patch({ id: u.id, pin: v.trim() }); };
 
@@ -74,15 +83,45 @@ export default function UsersPage() {
 
         <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
           {rows.map((u) => (
-            <div key={u.id} className={`flex items-center justify-between gap-2 px-4 py-3 border-t border-slate-100 first:border-0 ${u.active ? "" : "opacity-50"}`}>
+            <div key={u.id} className="border-t border-slate-100 first:border-0">
+            {edit && edit.id === u.id && (
+              <div className="px-4 py-3 bg-blue-50 space-y-3">
+                <div className="text-sm font-semibold text-slate-900">Edit {u.name}</div>
+                <div className="grid sm:grid-cols-2 gap-3">
+                  <label className="text-sm text-slate-600">Name<input className={field + " mt-1"} value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} /></label>
+                  <label className="text-sm text-slate-600">4-digit PIN<input className={field + " mt-1"} inputMode="numeric" maxLength={4} value={edit.pin} onChange={(e) => setEdit({ ...edit, pin: e.target.value.replace(/\D/g, "") })} /></label>
+                  <label className="text-sm text-slate-600">Role
+                    <select className={field + " mt-1"} value={edit.role} onChange={(e) => setEdit({ ...edit, role: e.target.value })}>
+                      {Object.entries(ROLE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                    </select>
+                  </label>
+                  {edit.role === "warehouse" && (
+                    <label className="text-sm text-slate-600">Warehouse
+                      <select className={field + " mt-1"} value={edit.warehouse} onChange={(e) => setEdit({ ...edit, warehouse: e.target.value })}>
+                        {["Jejuri", "Mumbai", "Nagpur"].map((w) => <option key={w}>{w}</option>)}
+                      </select>
+                    </label>
+                  )}
+                </div>
+                <p className="text-xs text-slate-500">Changing the name also moves this person&apos;s existing saudas, requests and indents to the new name.</p>
+                {err && <p className="text-sm text-red-600">{err}</p>}
+                <div className="flex gap-2">
+                  <button onClick={saveEdit} className="bg-[#0f2942] text-white rounded-lg px-4 py-2 text-sm font-semibold">Save changes</button>
+                  <button onClick={() => setEdit(null)} className="border border-slate-300 bg-white rounded-lg px-4 py-2 text-sm">Cancel</button>
+                </div>
+              </div>
+            )}
+            <div className={`flex items-center justify-between gap-2 px-4 py-3 ${u.active ? "" : "opacity-50"}`}>
               <div className="min-w-0">
                 <div className="font-medium text-slate-900">{u.name}{!u.active && <span className="ml-2 text-xs text-red-600">switched off</span>}</div>
                 <div className="text-xs text-slate-500">{ROLE_LABEL[u.role] ?? u.role}{u.warehouse ? ` · ${u.warehouse}` : ""} · PIN {u.pin}</div>
               </div>
               <div className="flex gap-2 shrink-0">
+                <button onClick={() => { setErr(""); setEdit({ id: u.id, name: u.name, role: u.role, pin: u.pin, warehouse: u.warehouse || "Jejuri" }); }} className="text-xs border border-blue-900 text-blue-900 rounded-lg px-3 py-1.5 bg-white font-semibold">Edit</button>
                 <button onClick={() => changePin(u)} className="text-xs border border-slate-300 rounded-lg px-3 py-1.5 bg-white">Change PIN</button>
                 <button onClick={() => patch({ id: u.id, active: !u.active })} className="text-xs border border-slate-300 rounded-lg px-3 py-1.5 bg-white">{u.active ? "Switch off" : "Switch on"}</button>
               </div>
+            </div>
             </div>
           ))}
         </div>
