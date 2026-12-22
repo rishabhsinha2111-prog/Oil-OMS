@@ -1,7 +1,7 @@
 export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
-import { query } from "@/lib/db";
+import { pool, query } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 
 const ROLES = ["admin", "purchase", "sales", "warehouse"];
@@ -36,20 +36,51 @@ export async function POST(req: NextRequest) {
   return NextResponse.json({ ok: true, id: (rows[0] as any).id });
 }
 
-// Change a PIN or switch a user on/off.
+// Edit a user (name, role, warehouse, PIN) or switch them on/off.
 export async function PATCH(req: NextRequest) {
   const me = admin();
   if (!me) return NextResponse.json({ error: "Not authorized" }, { status: 403 });
   const b = await req.json();
   const id = Number(b.id);
   if (!id) return NextResponse.json({ error: "Choose a user" }, { status: 400 });
-  if (b.pin !== undefined) {
-    if (!/^\d{4}$/.test(String(b.pin))) return NextResponse.json({ error: "PIN must be exactly 4 digits" }, { status: 400 });
-    await query(`UPDATE users SET pin = $2 WHERE id = $1`, [id, String(b.pin)]);
+  const cur = (await query<any>(`SELECT id, name, role FROM users WHERE id = $1`, [id]))[0];
+  if (!cur) return NextResponse.json({ error: "User not found" }, { status: 404 });
+
+  if (b.pin !== undefined && !/^\d{4}$/.test(String(b.pin))) return NextResponse.json({ error: "PIN must be exactly 4 digits" }, { status: 400 });
+  if (b.active !== undefined && id === me.id && !b.active) return NextResponse.json({ error: "You cannot switch off your own login" }, { status: 400 });
+  let name: string | undefined;
+  if (b.name !== undefined) {
+    name = String(b.name).trim().replace(/\s+/g, " ");
+    if (!name) return NextResponse.json({ error: "Enter the name" }, { status: 400 });
+    const dup = await query(`SELECT 1 FROM users WHERE lower(name) = lower($1) AND id <> $2`, [name, id]);
+    if (dup.length) return NextResponse.json({ error: "Another user already has this name" }, { status: 409 });
   }
-  if (b.active !== undefined) {
-    if (id === me.id && !b.active) return NextResponse.json({ error: "You cannot switch off your own login" }, { status: 400 });
-    await query(`UPDATE users SET active = $2 WHERE id = $1`, [id, !!b.active]);
+  let role: string | undefined, warehouse: string | null | undefined;
+  if (b.role !== undefined) {
+    role = String(b.role);
+    if (!ROLES.includes(role)) return NextResponse.json({ error: "Choose the role" }, { status: 400 });
+    if (id === me.id && role !== "admin") return NextResponse.json({ error: "You cannot change your own role" }, { status: 400 });
+    warehouse = role === "warehouse" ? String(b.warehouse || "") : null;
+    if (role === "warehouse" && !WHS.includes(warehouse || "")) return NextResponse.json({ error: "Choose the warehouse for this login" }, { status: 400 });
   }
-  return NextResponse.json({ ok: true });
+
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    if (b.pin !== undefined) await client.query(`UPDATE users SET pin = $2 WHERE id = $1`, [id, String(b.pin)]);
+    if (b.active !== undefined) await client.query(`UPDATE users SET active = $2 WHERE id = $1`, [id, !!b.active]);
+    if (role !== undefined) await client.query(`UPDATE users SET role = $2, warehouse = $3 WHERE id = $1`, [id, role, warehouse]);
+    if (name !== undefined && name !== cur.name) {
+      await client.query(`UPDATE users SET name = $2 WHERE id = $1`, [id, name]);
+      // keep the person's own history attached to the new name
+      await client.query(`UPDATE sales_sauda SET created_by = $2 WHERE created_by = $1`, [cur.name, name]);
+      await client.query(`UPDATE dispatch_requests SET requested_by = $2 WHERE requested_by = $1`, [cur.name, name]);
+      await client.query(`UPDATE indent_sauda SET created_by = $2 WHERE created_by = $1`, [cur.name, name]);
+    }
+    await client.query("COMMIT");
+    return NextResponse.json({ ok: true });
+  } catch (e: any) {
+    await client.query("ROLLBACK");
+    return NextResponse.json({ error: e.message || "Could not save" }, { status: 500 });
+  } finally { client.release(); }
 }
