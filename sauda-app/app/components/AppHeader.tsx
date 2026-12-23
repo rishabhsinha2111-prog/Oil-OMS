@@ -32,7 +32,7 @@ export default function AppHeader({ subtitle }: { subtitle?: string }) {
       <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
         <div>
           <div className="flex items-center gap-2">
-            <span className="bg-white rounded-lg p-1 flex"><img src="/logo.png" alt="RMC" className="w-7 h-7 object-contain" /></span>
+            <span className="bg-white rounded-lg p-1 flex"><img src="/rmc-icon-192.png" alt="RMC" className="w-7 h-7 object-contain" /></span>
             <span className="text-lg font-semibold tracking-tight">RMC Oil Sauda</span>
             <span className="text-xs text-slate-400">Oil division</span>
           </div>
