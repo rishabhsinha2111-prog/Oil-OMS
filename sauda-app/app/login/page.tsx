@@ -42,7 +42,7 @@ export default function LoginPage() {
         className="w-full max-w-sm bg-white border border-slate-200 rounded-2xl shadow-sm p-8 space-y-5"
       >
         <div className="text-center space-y-1">
-          <img src="/logo.png" alt="RMC" className="mx-auto w-16 h-16 object-contain" />
+          <img src="/rmc-icon-192.png" alt="RMC" className="mx-auto w-16 h-16 object-contain" />
           <h1 className="text-lg font-semibold text-slate-900">RMC Oil Sauda</h1>
           <p className="text-sm text-slate-500">Sign in to continue</p>
         </div>
