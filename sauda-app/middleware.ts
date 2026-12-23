@@ -10,7 +10,11 @@ const ROLE_HOME: Record<string, string> = {
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
-  if (pathname.startsWith("/api") || pathname.startsWith("/_next") || pathname === "/login") {
+  // login page, API, and public files (logo, icons, install manifest) must open without a session
+  if (
+    pathname.startsWith("/api") || pathname.startsWith("/_next") || pathname === "/login" ||
+    pathname === "/manifest.webmanifest" || /\.(png|jpg|jpeg|svg|ico|webp)$/i.test(pathname)
+  ) {
     return NextResponse.next();
   }
 
