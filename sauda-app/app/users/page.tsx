@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import AppHeader from "@/app/components/AppHeader";
 
-type U = { id: number; name: string; role: string; pin: string; active: boolean; warehouse: string | null };
+type U = { id: number; name: string; role: string; pin: string; active: boolean; warehouse: string | null; dispatch_tabs: string | null };
+const TABS = [["approvals", "Approvals"], ["held", "Held"], ["approved", "Approved"], ["dispatched", "Dispatched"], ["all", "All"]] as const;
 const ROLE_LABEL: Record<string, string> = { admin: "Admin", purchase: "Purchase / Accounts", sales: "Sales", warehouse: "Warehouse" };
 
 export default function UsersPage() {
@@ -14,7 +15,7 @@ export default function UsersPage() {
   const [wh, setWh] = useState("Jejuri");
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
-  const [edit, setEdit] = useState<{ id: number; name: string; role: string; pin: string; warehouse: string } | null>(null);
+  const [edit, setEdit] = useState<{ id: number; name: string; role: string; pin: string; warehouse: string; dispatch_tabs: string[] } | null>(null);
 
   function load() { fetch("/api/users").then((r) => r.json()).then((j) => setRows(Array.isArray(j) ? j : [])); }
   useEffect(load, []);
@@ -103,6 +104,19 @@ export default function UsersPage() {
                     </label>
                   )}
                 </div>
+                {edit.role === "purchase" && (
+                  <div>
+                    <div className="text-sm text-slate-600 mb-1">Dispatch request screen: which tabs can this person see?</div>
+                    <div className="flex flex-wrap gap-3">
+                      {TABS.map(([k, label]) => (
+                        <label key={k} className="text-sm text-slate-700 flex items-center gap-1">
+                          <input type="checkbox" checked={edit.dispatch_tabs.includes(k)} onChange={(e) => setEdit({ ...edit, dispatch_tabs: e.target.checked ? [...edit.dispatch_tabs, k] : edit.dispatch_tabs.filter((x) => x !== k) })} /> {label}
+                        </label>
+                      ))}
+                    </div>
+                    <p className="text-xs text-slate-500 mt-1">Nothing ticked = full access to every screen. Ticking any tab limits this person to the Dispatch request screen, with only those tabs. They need to log in again for it to apply.</p>
+                  </div>
+                )}
                 <p className="text-xs text-slate-500">Changing the name also moves this person&apos;s existing saudas, requests and indents to the new name.</p>
                 {err && <p className="text-sm text-red-600">{err}</p>}
                 <div className="flex gap-2">
@@ -114,10 +128,10 @@ export default function UsersPage() {
             <div className={`flex items-center justify-between gap-2 px-4 py-3 ${u.active ? "" : "opacity-50"}`}>
               <div className="min-w-0">
                 <div className="font-medium text-slate-900">{u.name}{!u.active && <span className="ml-2 text-xs text-red-600">switched off</span>}</div>
-                <div className="text-xs text-slate-500">{ROLE_LABEL[u.role] ?? u.role}{u.warehouse ? ` · ${u.warehouse}` : ""} · PIN {u.pin}</div>
+                <div className="text-xs text-slate-500">{ROLE_LABEL[u.role] ?? u.role}{u.warehouse ? ` · ${u.warehouse}` : ""}{u.dispatch_tabs ? ` · Dispatch tabs: ${u.dispatch_tabs.split(",").join(", ")}` : ""} · PIN {u.pin}</div>
               </div>
               <div className="flex gap-2 shrink-0">
-                <button onClick={() => { setErr(""); setEdit({ id: u.id, name: u.name, role: u.role, pin: u.pin, warehouse: u.warehouse || "Jejuri" }); }} className="text-xs border border-blue-900 text-blue-900 rounded-lg px-3 py-1.5 bg-white font-semibold">Edit</button>
+                <button onClick={() => { setErr(""); setEdit({ id: u.id, name: u.name, role: u.role, pin: u.pin, warehouse: u.warehouse || "Jejuri", dispatch_tabs: u.dispatch_tabs ? u.dispatch_tabs.split(",") : [] }); }} className="text-xs border border-blue-900 text-blue-900 rounded-lg px-3 py-1.5 bg-white font-semibold">Edit</button>
                 <button onClick={() => changePin(u)} className="text-xs border border-slate-300 rounded-lg px-3 py-1.5 bg-white">Change PIN</button>
                 <button onClick={() => patch({ id: u.id, active: !u.active })} className="text-xs border border-slate-300 rounded-lg px-3 py-1.5 bg-white">{u.active ? "Switch off" : "Switch on"}</button>
               </div>
