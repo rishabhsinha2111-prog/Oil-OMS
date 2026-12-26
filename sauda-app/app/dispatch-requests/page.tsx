@@ -25,11 +25,23 @@ export default function DispatchRequestsPage() {
   const [open, setOpen] = useState<Record<number, boolean>>({});
   const [msg, setMsg] = useState("");
   const [loaded, setLoaded] = useState(false);
+  const [allowed, setAllowed] = useState<string[] | null>(null);
+  const [meLoaded, setMeLoaded] = useState(false);
 
   function load() {
     fetch("/api/dispatch-request?status=all").then((r) => r.json()).then((j) => { setRows(Array.isArray(j) ? j : []); setLoaded(true); });
   }
-  useEffect(load, []);
+  useEffect(() => {
+    fetch("/api/me").then((r) => (r.ok ? r.json() : null)).then((m) => {
+      const t: string[] | null = m && Array.isArray(m.dispatch_tabs) ? m.dispatch_tabs : null;
+      setAllowed(t);
+      const first = ["approvals", "held", "approved", "dispatched", "all"].find((k) => !t || t.includes("all") || t.includes(k));
+      if (t && first) setTab((first === "approvals" ? "pending" : first) as Tab);
+      setMeLoaded(true);
+    }).catch(() => setMeLoaded(true));
+    load();
+  }, []);
+  const can = (k: string) => !allowed || allowed.includes("all") || allowed.includes(k);
 
   const count = (s: string) => rows.filter((r) => r.status === s).length;
   const tabRows = rows.filter((r) => tab === "all" || r.status === tab);
@@ -70,22 +82,22 @@ export default function DispatchRequestsPage() {
   return (
     <AppShell wide note="You approve or hold dispatch requests and see full financials. Warehouse managers dispatch approved requests and enter the invoice number. DD requests are dispatched here.">
       <div className="grid grid-cols-3 gap-2">
-        {tile("Awaiting approval", String(count("pending")), sumVal("pending"), "text-amber-600")}
-        {tile("Approved, awaiting dispatch", String(count("approved")), sumVal("approved"), "text-blue-800")}
-        {tile("Dispatched", String(count("dispatched")), sumVal("dispatched"), "text-green-700")}
+        {can("approvals") && tile("Awaiting approval", String(count("pending")), sumVal("pending"), "text-amber-600")}
+        {can("approved") && tile("Approved, awaiting dispatch", String(count("approved")), sumVal("approved"), "text-blue-800")}
+        {can("dispatched") && tile("Dispatched", String(count("dispatched")), sumVal("dispatched"), "text-green-700")}
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        {tabBtn("pending", "Approvals", count("pending"))}
-        {tabBtn("held", "Held", count("held"))}
-        {tabBtn("approved", "Approved", count("approved"))}
-        {tabBtn("dispatched", "Dispatched")}
-        {tabBtn("all", "All")}
+        {can("approvals") && tabBtn("pending", "Approvals", count("pending"))}
+        {can("held") && tabBtn("held", "Held", count("held"))}
+        {can("approved") && tabBtn("approved", "Approved", count("approved"))}
+        {can("dispatched") && tabBtn("dispatched", "Dispatched")}
+        {(!allowed || allowed.includes("all")) && tabBtn("all", "All")}
         <div className="flex-1" />
         <div className="w-52"><SearchSelect value={rsm} onChange={setRsm} allLabel="All RSMs" placeholder="All RSMs" options={rsms.map((r) => ({ value: r, label: r }))} /></div>
       </div>
-      {count("approved") > 0 && <div className="flex justify-end"><a href="/api/so-export?all=1" className="text-sm border border-green-700 text-green-800 rounded-lg px-3 py-1.5 bg-white font-semibold">⬇ Export all approved to Excel ({count("approved")})</a></div>}
+      {can("approved") && count("approved") > 0 && <div className="flex justify-end"><a href="/api/so-export?all=1" className="text-sm border border-green-700 text-green-800 rounded-lg px-3 py-1.5 bg-white font-semibold">⬇ Export all approved to Excel ({count("approved")})</a></div>}
       {msg && <p className="text-sm text-red-600">{msg}</p>}
-      {loaded && grouped.length === 0 && <p className="text-sm text-slate-500 text-center py-8">Nothing here.</p>}
+      {loaded && meLoaded && grouped.length === 0 && <p className="text-sm text-slate-500 text-center py-8">Nothing here.</p>}
 
       {grouped.map(([name, reqs]) => (
         <div key={name} className="bg-white border border-slate-200 rounded-xl overflow-hidden">
