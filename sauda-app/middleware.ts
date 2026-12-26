@@ -26,6 +26,10 @@ export function middleware(req: NextRequest) {
   try {
     const user = JSON.parse(raw);
 
+    // accounts users limited to some Dispatch request tabs see only that screen
+    if (user.role === "purchase" && user.tabs && !pathname.startsWith("/dispatch-requests")) {
+      return NextResponse.redirect(new URL("/dispatch-requests", req.url));
+    }
     if (pathname.startsWith("/purchase") && user.role !== "purchase" && user.role !== "admin") {
       return NextResponse.redirect(new URL(ROLE_HOME[user.role] ?? "/login", req.url));
     }
