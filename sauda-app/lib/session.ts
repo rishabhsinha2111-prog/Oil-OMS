@@ -5,6 +5,7 @@ export type SessionUser = {
   name: string;
   role: "admin" | "purchase" | "sales" | "warehouse";
   warehouse?: string | null;
+  tabs?: string | null; // restricted Dispatch request tabs (accounts users only)
 };
 
 const COOKIE_NAME = "sauda_session";
