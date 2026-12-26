@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic";
 import { NextRequest, NextResponse } from "next/server";
 import { query } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
+import { dispatchTabsFor, canSeeStatus } from "@/lib/perm";
 
 // Accounts approve, hold or reject. The requester can cancel their own pending request.
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
@@ -13,6 +14,10 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   const accounts = user.role === "purchase" || user.role === "admin";
   const why = String(reason || "").trim();
 
+  if (accounts && action !== "cancel") {
+    const cur = await query<{ status: string }>(`SELECT status FROM dispatch_requests WHERE id=$1`, [id]);
+    if (cur[0] && !canSeeStatus(await dispatchTabsFor(user), cur[0].status)) return NextResponse.json({ error: "You do not have access to this tab" }, { status: 403 });
+  }
   let rows: any[] = [];
   if (action === "approve" && accounts) {
     rows = await query(`UPDATE dispatch_requests SET status='approved', decided_by=$2, decided_at=now(), hold_reason=NULL WHERE id=$1 AND status IN ('pending','held') RETURNING id`, [id, user.name]);
