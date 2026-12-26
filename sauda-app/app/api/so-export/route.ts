@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 import * as XLSX from "xlsx";
 import { pool } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
+import { dispatchTabsFor, canSeeStatus } from "@/lib/perm";
 
 const HEADERS = ["DocNo","Date","Time","CustomerAC","Branch","Salesman","Cost Center","Branch Master","Narration","Customer PO No","Customer PO Date","Payment Term","Delivery Term","Vehicle No","Order Due Date","FSSAI LIC NO","Item","Description","Unit","Quantity","Basic Rate","Rate","Gross","Discount %","Discount Amount","Lumsum Discount","Packing & Forwarding","Freight","Other Charges 1","Other Charges 2","Taxable Value","CGST","CGST Value","SGST","SGST Value","IGST","IGST Value","Cess","Cess Value","Sub Total","Remarks","Delivery Date","Other Charges (F1)","TCS","Final Amount","Round Off"];
 
@@ -18,6 +19,8 @@ function fy(d: Date) {
 export async function GET(req: NextRequest) {
   const user = getSessionUser();
   if (!user || (user.role !== "purchase" && user.role !== "admin")) return NextResponse.json({ error: "Not authorized" }, { status: 403 });
+  const tabs = await dispatchTabsFor(user);
+  if (!canSeeStatus(tabs, "approved") && !canSeeStatus(tabs, "dispatched")) return NextResponse.json({ error: "Not authorized" }, { status: 403 });
   const id = Number(req.nextUrl.searchParams.get("id"));
   const all = req.nextUrl.searchParams.get("all") === "1";
   if (!id && !all) return NextResponse.json({ error: "Choose a request" }, { status: 400 });
