@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { pool, query } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { WAREHOUSES } from "@/lib/warehouses";
+import { dispatchTabsFor, allowedStatuses } from "@/lib/perm";
 
 // List dispatch requests. Reps see their own; accounts (purchase role) and admin see all.
 export async function GET(req: NextRequest) {
@@ -14,6 +15,8 @@ export async function GET(req: NextRequest) {
   let where = "WHERE 1=1";
   if (user.role === "sales") { params.push(user.name); where += ` AND dr.requested_by = $${params.length}`; }
   if (user.role === "warehouse") { params.push(user.warehouse || ""); where += ` AND dr.warehouse = $${params.length} AND dr.status IN ('approved','dispatched')`; }
+  const allowed = allowedStatuses(await dispatchTabsFor(user));
+  if (allowed) { params.push(allowed); where += ` AND dr.status = ANY($${params.length})`; }
   if (status && status !== "all") { params.push(status); where += ` AND dr.status = $${params.length}`; }
   const rows = await query(
     `SELECT dr.id, dr.status, dr.rsm, dr.requested_by, dr.requested_at, dr.decided_by, dr.decided_at, dr.reject_reason,
