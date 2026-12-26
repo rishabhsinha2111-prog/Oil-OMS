@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic";
 import { NextRequest, NextResponse } from "next/server";
 import { pool } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
+import { dispatchTabsFor, canSeeStatus } from "@/lib/perm";
 
 // The warehouse manager marks an approved request dispatched and enters the invoice number
 // (for DD requests, accounts do this). This is the moment the quantity counts as lifted.
@@ -23,6 +24,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     const r = dr.rows[0];
     if (!r || r.status !== "approved") throw new Error("This request is not approved for dispatch");
     if (user.role === "warehouse" && (r.warehouse === "DD" || r.warehouse !== user.warehouse)) throw new Error("This request is not for your warehouse");
+    if (user.role === "purchase" && !canSeeStatus(await dispatchTabsFor(user), "approved")) throw new Error("You do not have access to this tab");
     if (user.role === "purchase" && r.warehouse !== "DD") throw new Error("Only the warehouse manager marks this request dispatched");
 
     const lines = await client.query(`SELECT sales_sauda_id, qty FROM dispatch_request_lines WHERE request_id=$1`, [id]);
