@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic";
 import { NextRequest, NextResponse } from "next/server";
 import { pool, query } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
+import { DISPATCH_TABS } from "@/lib/perm";
 
 const ROLES = ["admin", "purchase", "sales", "warehouse"];
 const WHS = ["Jejuri", "Mumbai", "Nagpur"];
@@ -14,7 +15,7 @@ function admin() {
 
 export async function GET() {
   if (!admin()) return NextResponse.json({ error: "Not authorized" }, { status: 403 });
-  const rows = await query(`SELECT id, name, role, pin, active, warehouse FROM users ORDER BY active DESC, role, name`);
+  const rows = await query(`SELECT id, name, role, pin, active, warehouse, dispatch_tabs FROM users ORDER BY active DESC, role, name`);
   return NextResponse.json(rows);
 }
 
@@ -64,9 +65,16 @@ export async function PATCH(req: NextRequest) {
     if (role === "warehouse" && !WHS.includes(warehouse || "")) return NextResponse.json({ error: "Choose the warehouse for this login" }, { status: 400 });
   }
 
+  let tabs: string | null | undefined;
+  if (b.dispatch_tabs !== undefined) {
+    const arr = Array.isArray(b.dispatch_tabs) ? b.dispatch_tabs.map(String).filter((t: string) => (DISPATCH_TABS as readonly string[]).includes(t)) : [];
+    tabs = arr.length ? arr.join(",") : null; // none ticked = full access
+  }
+
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
+    if (tabs !== undefined) await client.query(`UPDATE users SET dispatch_tabs = $2 WHERE id = $1`, [id, tabs]);
     if (b.pin !== undefined) await client.query(`UPDATE users SET pin = $2 WHERE id = $1`, [id, String(b.pin)]);
     if (b.active !== undefined) await client.query(`UPDATE users SET active = $2 WHERE id = $1`, [id, !!b.active]);
     if (role !== undefined) await client.query(`UPDATE users SET role = $2, warehouse = $3 WHERE id = $1`, [id, role, warehouse]);
