@@ -86,6 +86,7 @@ export async function PATCH(req: NextRequest) {
       await client.query(`UPDATE indent_sauda SET created_by = $2 WHERE created_by = $1`, [cur.name, name]);
       // parties mapped to this rep follow the new name
       await client.query(`UPDATE parties SET salesman_name = $2 WHERE lower(btrim(salesman_name)) = lower(btrim($1))`, [cur.name, name]);
+      await client.query(`UPDATE party_rsms SET rsm_name = $2 WHERE lower(btrim(rsm_name)) = lower(btrim($1))`, [cur.name, name]);
       await client.query(`UPDATE parties SET created_by = $2 WHERE created_by = $1`, [cur.name, name]);
     }
     await client.query("COMMIT");
