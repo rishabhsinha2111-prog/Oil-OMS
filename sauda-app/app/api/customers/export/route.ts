@@ -10,14 +10,16 @@ export async function GET() {
   const u = getSessionUser();
   if (!u || u.role !== "admin") return NextResponse.json({ error: "Not authorized" }, { status: 403 });
   const rows = await query(
-    `SELECT id, name, location, salesman_name, status FROM parties ORDER BY name, location`
+    `SELECT p.id, p.name, p.location, p.salesman_name, p.status,
+            (SELECT string_agg(pr.rsm_name, ', ' ORDER BY pr.rsm_name) FROM party_rsms pr WHERE pr.party_id = p.id) AS others
+     FROM parties p ORDER BY p.name, p.location`
   );
-  const data = [["ID", "Customer Name", "Location", "RSM", "Status"]];
+  const data = [["ID", "Customer Name", "Location", "RSM", "Status", "Other RSMs"]];
   for (const r of rows) {
-    data.push([r.id, r.name, r.location ?? "", r.salesman_name ?? "", r.status === "inactive" ? "Inactive" : "Active"]);
+    data.push([r.id, r.name, r.location ?? "", r.salesman_name ?? "", r.status === "inactive" ? "Inactive" : "Active", r.others ?? ""]);
   }
   const ws = XLSX.utils.aoa_to_sheet(data);
-  ws["!cols"] = [{ wch: 8 }, { wch: 48 }, { wch: 22 }, { wch: 24 }, { wch: 10 }];
+  ws["!cols"] = [{ wch: 8 }, { wch: 48 }, { wch: 22 }, { wch: 24 }, { wch: 10 }, { wch: 36 }];
   const reps = await query(`SELECT name FROM users WHERE role='sales' AND active=true ORDER BY name`);
   const wr = XLSX.utils.aoa_to_sheet([["Valid RSM names (use exactly)"], ...reps.map((x: any) => [x.name])]);
   wr["!cols"] = [{ wch: 34 }];
