@@ -1,4 +1,5 @@
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 import { NextRequest, NextResponse } from "next/server";
 import * as XLSX from "xlsx";
@@ -117,14 +118,19 @@ export async function POST(req: NextRequest) {
     if (errors.length || !apply) return NextResponse.json({ ok: !errors.length, applied: false, ...summary });
 
     await client.query("BEGIN");
-    for (const x of updates) {
+    if (updates.length) {
+      // one statement for all updates (fast), not one per row
       await client.query(
-        `UPDATE parties SET name=$2, location=$3, salesman_name=$4, status=$5 WHERE id=$1`,
-        [x.id, x.name, x.location, x.rsm, x.status]
+        `UPDATE parties p SET name = v.name, location = v.location, salesman_name = v.rsm, status = v.status
+         FROM unnest($1::int[], $2::text[], $3::text[], $4::text[], $5::text[]) AS v(id, name, location, rsm, status)
+         WHERE p.id = v.id`,
+        [updates.map((x) => x.id), updates.map((x) => x.name), updates.map((x) => x.location), updates.map((x) => x.rsm), updates.map((x) => x.status)]
       );
       if (cOth >= 0) {
-        await client.query(`DELETE FROM party_rsms WHERE party_id = $1`, [x.id]);
-        for (const n of x.extra) await client.query(`INSERT INTO party_rsms (party_id, rsm_name) VALUES ($1,$2) ON CONFLICT DO NOTHING`, [x.id, n]);
+        await client.query(`DELETE FROM party_rsms WHERE party_id = ANY($1::int[])`, [updates.map((x) => x.id)]);
+        const pid: number[] = [], nm: string[] = [];
+        for (const x of updates) for (const n of x.extra) { pid.push(x.id); nm.push(n); }
+        if (pid.length) await client.query(`INSERT INTO party_rsms (party_id, rsm_name) SELECT * FROM unnest($1::int[], $2::text[]) ON CONFLICT DO NOTHING`, [pid, nm]);
       }
     }
     for (const x of adds) {
