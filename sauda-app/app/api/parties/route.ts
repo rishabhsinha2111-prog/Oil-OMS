@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic";
 import { NextRequest, NextResponse } from "next/server";
 import { query } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
+import { mappedTo } from "@/lib/rsm";
 
 export async function GET() {
   const user = getSessionUser();
@@ -13,8 +14,7 @@ export async function GET() {
     user.role === "sales"
       ? await query(
           `SELECT id, name, location, status FROM parties
-           WHERE lower(btrim(regexp_replace(coalesce(salesman_name,''), '\\s+', ' ', 'g'))) =
-                 lower(btrim(regexp_replace($1::text, '\\s+', ' ', 'g')))
+           WHERE ${mappedTo("parties", "$1")}
            AND status <> 'inactive'
            ORDER BY name`,
           [user.name]
