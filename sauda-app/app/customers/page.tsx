@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import AppHeader from "@/app/components/AppHeader";
 
-type P = { id: number; name: string; location: string | null; status: string; salesman_name: string | null };
+type P = { id: number; name: string; location: string | null; status: string; salesman_name: string | null; extra_rsms: string[] };
 const norm = (s: string | null) => (s || "").replace(/\s+/g, " ").trim().toLowerCase();
 
 export default function CustomersPage() {
@@ -59,6 +59,10 @@ export default function CustomersPage() {
   async function setRsm(p: P, v: string) {
     setParties((ps) => ps.map((x) => (x.id === p.id ? { ...x, salesman_name: v || null } : x)));
     if (await call("PATCH", { id: p.id, salesman_name: v })) setMsg(`${p.name}: RSM set to ${v || "Unassigned"}.`); else load();
+  }
+  async function setExtra(p: P, list: string[]) {
+    setParties((ps) => ps.map((x) => (x.id === p.id ? { ...x, extra_rsms: list } : x)));
+    if (!(await call("PATCH", { id: p.id, extra_rsms: list }))) load();
   }
   async function toggle(p: P) {
     if (await call("PATCH", { id: p.id, active: p.status === "inactive" })) load();
@@ -180,6 +184,16 @@ export default function CustomersPage() {
                   {reps.map((r) => <option key={r} value={r}>{r}</option>)}
                 </select>
                 <button onClick={() => toggle(p)} className={`text-xs rounded-md px-2 py-1 border ${off ? "border-emerald-500 text-emerald-700" : "border-red-400 text-red-600"}`}>{off ? "Reactivate" : "Deactivate"}</button>
+                <div className="w-full flex items-center gap-2 flex-wrap text-xs text-slate-500">
+                  <span>Other RSMs:</span>
+                  {(p.extra_rsms || []).map((n) => (
+                    <span key={n} className="bg-slate-100 border border-slate-200 rounded-full px-2 py-0.5 text-slate-700">{n} <button onClick={() => setExtra(p, p.extra_rsms.filter((x) => x !== n))} className="text-slate-400 ml-1">×</button></span>
+                  ))}
+                  <select className="border border-slate-300 rounded-md px-2 py-1 text-xs bg-white" value="" onChange={(e) => e.target.value && setExtra(p, [...(p.extra_rsms || []), e.target.value])}>
+                    <option value="">+ add RSM</option>
+                    {reps.filter((r) => norm(r) !== norm(p.salesman_name) && !(p.extra_rsms || []).some((x) => norm(x) === norm(r))).map((r) => <option key={r}>{r}</option>)}
+                  </select>
+                </div>
               </div>
             );
           })}
