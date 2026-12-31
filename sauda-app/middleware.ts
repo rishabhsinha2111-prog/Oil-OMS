@@ -45,6 +45,9 @@ export function middleware(req: NextRequest) {
     if (pathname.startsWith("/users") && user.role !== "admin") {
       return NextResponse.redirect(new URL(ROLE_HOME[user.role] ?? "/login", req.url));
     }
+    if (pathname.startsWith("/customers") && user.role !== "admin") {
+      return NextResponse.redirect(new URL(ROLE_HOME[user.role] ?? "/login", req.url));
+    }
     if (pathname.startsWith("/pricelist") && user.role !== "admin") {
       return NextResponse.redirect(new URL(ROLE_HOME[user.role] ?? "/login", req.url));
     }
