@@ -15,6 +15,10 @@ export async function GET() {
   const parties = await query(
     `SELECT id, name, location, status, salesman_name FROM parties ORDER BY name, location`
   );
+  const ex = await query(`SELECT party_id, rsm_name FROM party_rsms ORDER BY rsm_name`);
+  const extra = new Map<number, string[]>();
+  ex.forEach((e: any) => { if (!extra.has(e.party_id)) extra.set(e.party_id, []); extra.get(e.party_id)!.push(e.rsm_name); });
+  parties.forEach((p: any) => { p.extra_rsms = extra.get(p.id) || []; });
   const reps = await query(`SELECT name FROM users WHERE role = 'sales' AND active = true ORDER BY name`);
   return NextResponse.json({ parties, reps: reps.map((r: any) => r.name) });
 }
@@ -52,7 +56,13 @@ export async function PATCH(req: NextRequest) {
   if (b.active !== undefined) {
     await query(`UPDATE parties SET status = $2 WHERE id = $1`, [id, b.active ? "active" : "inactive"]);
   }
-  // Bulk: move every customer of one RSM name to another
+  if (b.extra_rsms !== undefined) {
+    const list: string[] = Array.from(new Set((b.extra_rsms as string[]).map((x) => String(x).trim()).filter(Boolean)));
+    await query(`DELETE FROM party_rsms WHERE party_id = $1`, [id]);
+    for (const n of list) {
+      await query(`INSERT INTO party_rsms (party_id, rsm_name) VALUES ($1,$2) ON CONFLICT DO NOTHING`, [id, n]);
+    }
+  }
   return NextResponse.json({ ok: true });
 }
 
@@ -65,5 +75,6 @@ export async function PUT(req: NextRequest) {
     `UPDATE parties SET salesman_name = $2 WHERE lower(btrim(salesman_name)) = lower(btrim($1)) RETURNING id`,
     [from, to]
   );
+  await query(`UPDATE party_rsms SET rsm_name = $2 WHERE lower(btrim(rsm_name)) = lower(btrim($1))`, [from, to]);
   return NextResponse.json({ ok: true, moved: r.length });
 }
