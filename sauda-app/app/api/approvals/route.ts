@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import { effRsm } from "@/lib/rsm";
 import { NextRequest, NextResponse } from "next/server";
 import { query } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
@@ -12,7 +13,7 @@ export async function GET(req: NextRequest) {
   const rows = await query(
     `SELECT ss.id, ss.qty, ss.rate, ss.list_rate, ss.booking_date::text AS booking_date, ss.created_by, ss.approval_status, ss.approved_by,
             ss.approved_on::text AS approved_on, ss.reject_reason,
-            COALESCE(NULLIF(btrim(p.salesman_name),''), ss.created_by) AS rsm,
+            ${effRsm("p", "ss")} AS rsm,
             p.name AS party_name, i.name AS item_name
      FROM sales_sauda ss
      JOIN parties p ON p.id = ss.party_id
