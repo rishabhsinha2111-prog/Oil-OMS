@@ -15,10 +15,11 @@ export async function GET() {
           `SELECT id, name, location, status FROM parties
            WHERE lower(btrim(regexp_replace(coalesce(salesman_name,''), '\\s+', ' ', 'g'))) =
                  lower(btrim(regexp_replace($1::text, '\\s+', ' ', 'g')))
+           AND status <> 'inactive'
            ORDER BY name`,
           [user.name]
         )
-      : await query(`SELECT id, name, location, status FROM parties ORDER BY name`);
+      : await query(`SELECT id, name, location, status FROM parties WHERE status <> 'inactive' ORDER BY name`);
   return NextResponse.json(rows);
 }
 
