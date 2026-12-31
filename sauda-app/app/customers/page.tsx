@@ -16,6 +16,10 @@ export default function CustomersPage() {
   const [showAdd, setShowAdd] = useState(false);
   const [showMove, setShowMove] = useState(false);
   const [nName, setNName] = useState(""); const [nLoc, setNLoc] = useState(""); const [nRsm, setNRsm] = useState("");
+  const [showUp, setShowUp] = useState(false);
+  const [file, setFile] = useState<File | null>(null);
+  const [prev, setPrev] = useState<any>(null);
+  const [busy, setBusy] = useState(false);
   const [from, setFrom] = useState(""); const [to, setTo] = useState("");
 
   function load() {
@@ -65,6 +69,16 @@ export default function CustomersPage() {
       setMsg(`${nName} added.`); setNName(""); setNLoc(""); setNRsm(""); setShowAdd(false); load();
     }
   }
+  async function upload(apply: boolean) {
+    if (!file) return;
+    setBusy(true); setErr(""); setMsg("");
+    const fd = new FormData(); fd.append("file", file); if (apply) fd.append("apply", "1");
+    const r = await fetch("/api/customers/import", { method: "POST", body: fd });
+    const j = await r.json(); setBusy(false);
+    if (!r.ok) { setErr(j.error || "Upload failed"); return; }
+    setPrev(j);
+    if (j.applied) { setMsg(`Done: ${j.update} updated, ${j.add} added.`); setFile(null); setPrev(null); setShowUp(false); load(); }
+  }
   async function move() {
     const j = await call("PUT", { from, to });
     if (j) { setMsg(`${j.moved} customers moved from "${from}" to "${to}".`); setFrom(""); setTo(""); load(); }
@@ -82,9 +96,35 @@ export default function CustomersPage() {
         </div>
 
         <div className="flex gap-2 flex-wrap">
-          <button onClick={() => { setShowAdd(!showAdd); setShowMove(false); }} className="bg-slate-900 text-white rounded-lg px-3 py-2 text-sm font-medium">+ Add customer</button>
-          <button onClick={() => { setShowMove(!showMove); setShowAdd(false); }} className="bg-white border border-slate-300 text-slate-700 rounded-lg px-3 py-2 text-sm font-medium">Move all to another RSM</button>
+          <button onClick={() => { setShowAdd(!showAdd); setShowMove(false); setShowUp(false); }} className="bg-slate-900 text-white rounded-lg px-3 py-2 text-sm font-medium">+ Add customer</button>
+          <button onClick={() => { setShowMove(!showMove); setShowAdd(false); setShowUp(false); }} className="bg-white border border-slate-300 text-slate-700 rounded-lg px-3 py-2 text-sm font-medium">Move all to another RSM</button>
+          <a href="/api/customers/export" className="bg-white border border-slate-300 text-slate-700 rounded-lg px-3 py-2 text-sm font-medium">⬇ Download master</a>
+          <button onClick={() => { setShowUp(!showUp); setShowAdd(false); setShowMove(false); setPrev(null); }} className="bg-white border border-slate-300 text-slate-700 rounded-lg px-3 py-2 text-sm font-medium">⬆ Upload master</button>
         </div>
+
+        {showUp && (
+          <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+            <div className="text-sm text-slate-600">Download the master, change the Customer Name, Location, RSM or Status in Excel, then upload it here. A row with no ID is added as a new customer. Nothing is saved until you press Confirm.</div>
+            <input type="file" accept=".xlsx,.xls" onChange={(e) => { setFile(e.target.files?.[0] || null); setPrev(null); }} className="text-sm" />
+            <button onClick={() => upload(false)} disabled={!file || busy} className="bg-slate-900 text-white rounded-lg px-3 py-2 text-sm font-medium disabled:opacity-40">{busy ? "Checking…" : "Check file"}</button>
+            {prev && (
+              <div className="text-sm space-y-2">
+                <div className="text-slate-900">{prev.update} to update · {prev.add} new · {prev.unchanged} unchanged</div>
+                {prev.errors?.length > 0 && (
+                  <div className="text-red-600 space-y-0.5">
+                    <div className="font-medium">Fix these in the Excel and upload again:</div>
+                    {prev.errors.slice(0, 20).map((e: string, i: number) => <div key={i}>{e}</div>)}
+                    {prev.errors.length > 20 && <div>…and {prev.errors.length - 20} more</div>}
+                  </div>
+                )}
+                {!prev.errors?.length && (prev.update + prev.add > 0) && (
+                  <button onClick={() => upload(true)} disabled={busy} className="bg-emerald-600 text-white rounded-lg px-3 py-2 text-sm font-medium">Confirm and save</button>
+                )}
+                {!prev.errors?.length && prev.update + prev.add === 0 && <div className="text-slate-500">No changes found in this file.</div>}
+              </div>
+            )}
+          </div>
+        )}
 
         {showAdd && (
           <form onSubmit={add} className="bg-white border border-slate-200 rounded-xl p-4 grid sm:grid-cols-3 gap-3">
