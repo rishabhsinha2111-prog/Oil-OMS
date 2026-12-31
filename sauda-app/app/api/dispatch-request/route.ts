@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import { effRsm } from "@/lib/rsm";
 import { NextRequest, NextResponse } from "next/server";
 import { pool, query } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
@@ -53,7 +54,7 @@ export async function POST(req: NextRequest) {
     const seen = new Map<number, number>();
     for (const l of items) {
       const r = await client.query(
-        `SELECT ss.id, ss.qty, ss.status, ss.approval_status, ss.created_by, ss.party_id, p.salesman_name,
+        `SELECT ss.id, ss.qty, ss.status, ss.approval_status, ss.created_by, ss.party_id, ${effRsm("p", "ss")} AS salesman_name,
                 COALESCE((SELECT SUM(x.qty) FROM sales_lifts x WHERE x.sales_sauda_id = ss.id),0) AS lifted,
                 COALESCE((SELECT SUM(x.qty) FROM dispatch_request_lines x JOIN dispatch_requests d ON d.id = x.request_id
                           WHERE x.sales_sauda_id = ss.id AND d.status IN ('pending','approved')),0) AS requested
