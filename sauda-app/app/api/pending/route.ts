@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import { effRsm } from "@/lib/rsm";
 import { NextResponse } from "next/server";
 import { query } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
@@ -29,7 +30,7 @@ export async function GET() {
             COALESCE((SELECT SUM(l.qty) FROM sales_lifts l WHERE l.sales_sauda_id = ss.id), 0) AS fulfilled_qty,
             ss.qty - COALESCE((SELECT SUM(l.qty) FROM sales_lifts l WHERE l.sales_sauda_id = ss.id), 0) AS pending_qty,
             ss.rate, ss.location, ss.status, ss.booking_date, ss.created_by,
-            COALESCE(NULLIF(btrim(p.salesman_name),''), ss.created_by) AS rsm
+            ${effRsm("p", "ss")} AS rsm
      FROM sales_sauda ss
      JOIN parties p ON p.id = ss.party_id
      JOIN items i ON i.id = ss.item_id
