@@ -29,7 +29,7 @@ export async function POST(req: NextRequest) {
   }
   const head = (grid[0] || []).map(norm);
   const col = (n: string) => head.indexOf(n);
-  const cId = col("id"), cName = col("customer name"), cLoc = col("location"), cRsm = col("rsm"), cSt = col("status");
+  const cId = col("id"), cName = col("customer name"), cLoc = col("location"), cRsm = col("rsm"), cSt = col("status"), cOth = col("other rsms");
   if (cName < 0 || cRsm < 0) {
     return NextResponse.json({ error: "Columns not found. Keep the header row: ID, Customer Name, Location, RSM, Status." }, { status: 400 });
   }
@@ -41,8 +41,11 @@ export async function POST(req: NextRequest) {
     const reps = (await client.query(`SELECT name FROM users WHERE role='sales' AND active=true`)).rows.map((r: any) => r.name);
     const repMap = new Map<string, string>(reps.map((n: string) => [norm(n), n]));
 
-    const updates: { id: number; name: string; location: string | null; rsm: string | null; status: string }[] = [];
-    const adds: { name: string; location: string | null; rsm: string | null; status: string }[] = [];
+    const exRows = (await client.query(`SELECT party_id, rsm_name FROM party_rsms`)).rows;
+    const curExtra = new Map<number, string[]>();
+    exRows.forEach((e: any) => { if (!curExtra.has(e.party_id)) curExtra.set(e.party_id, []); curExtra.get(e.party_id)!.push(e.rsm_name); });
+    const updates: { id: number; name: string; location: string | null; rsm: string | null; status: string; extra: string[] }[] = [];
+    const adds: { name: string; location: string | null; rsm: string | null; status: string; extra: string[] }[] = [];
     const errors: string[] = [];
     let unchanged = 0;
 
@@ -62,6 +65,19 @@ export async function POST(req: NextRequest) {
         else if (curRow && norm(curRow.salesman_name) === rsmRaw.toLowerCase()) rsm = curRow.salesman_name; // unchanged legacy name (GOA, Other...) is allowed
         else { errors.push(`Row ${line}: RSM "${rsmRaw}" is not a sales login`); continue; }
       }
+      // Other RSMs: comma separated, each must be a sales login (unchanged legacy names allowed)
+      const extra: string[] = [];
+      let extraBad = false;
+      if (cOth >= 0 && s(row[cOth])) {
+        const old = (curRow ? curExtra.get(curRow.id) || [] : []).map((x) => x.toLowerCase());
+        for (const part of s(row[cOth]).split(/[,;\/]/).map((x) => x.trim()).filter(Boolean)) {
+          const hit = repMap.get(part.toLowerCase());
+          if (hit) { if (!extra.includes(hit)) extra.push(hit); }
+          else if (old.includes(part.toLowerCase())) extra.push(part);
+          else { errors.push(`Row ${line}: Other RSM "${part}" is not a sales login`); extraBad = true; }
+        }
+      }
+      if (extraBad) continue;
       const stRaw = cSt >= 0 ? norm(row[cSt]) : "active";
       if (stRaw && stRaw !== "active" && stRaw !== "inactive") { errors.push(`Row ${line}: Status must be Active or Inactive`); continue; }
       const status = stRaw === "inactive" ? "inactive" : "active";
@@ -73,11 +89,12 @@ export async function POST(req: NextRequest) {
         if (!c) { errors.push(`Row ${line}: ID ${id} does not exist (leave ID empty for a new customer)`); continue; }
         const same =
           c.name === name && (c.location ?? null) === location && (c.salesman_name ?? null) === rsm &&
-          (c.status === "inactive" ? "inactive" : "active") === status;
+          (c.status === "inactive" ? "inactive" : "active") === status &&
+          (cOth < 0 || [...(curExtra.get(id) || [])].sort().join("|").toLowerCase() === [...extra].sort().join("|").toLowerCase());
         if (same) { unchanged++; continue; }
-        updates.push({ id, name, location, rsm, status });
+        updates.push({ id, name, location, rsm, status, extra });
       } else {
-        adds.push({ name, location, rsm, status });
+        adds.push({ name, location, rsm, status, extra });
       }
     }
 
@@ -105,12 +122,20 @@ export async function POST(req: NextRequest) {
         `UPDATE parties SET name=$2, location=$3, salesman_name=$4, status=$5 WHERE id=$1`,
         [x.id, x.name, x.location, x.rsm, x.status]
       );
+      if (cOth >= 0) {
+        await client.query(`DELETE FROM party_rsms WHERE party_id = $1`, [x.id]);
+        for (const n of x.extra) await client.query(`INSERT INTO party_rsms (party_id, rsm_name) VALUES ($1,$2) ON CONFLICT DO NOTHING`, [x.id, n]);
+      }
     }
     for (const x of adds) {
       await client.query(
         `INSERT INTO parties (name, location, status, created_by, salesman_name) VALUES ($1,$2,$3,'Admin upload',$4)`,
         [x.name, x.location, x.status, x.rsm]
       );
+      if (x.extra.length) {
+        const nid = (await client.query(`SELECT id FROM parties WHERE name=$1 AND location IS NOT DISTINCT FROM $2`, [x.name, x.location])).rows[0].id;
+        for (const n of x.extra) await client.query(`INSERT INTO party_rsms (party_id, rsm_name) VALUES ($1,$2) ON CONFLICT DO NOTHING`, [nid, n]);
+      }
     }
     await client.query("COMMIT");
     return NextResponse.json({ ok: true, applied: true, ...summary });
