@@ -129,6 +129,7 @@ export default function DashboardPage() {
           <a href="/stock-upload" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Upload stock</a>
           <a href="/users" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Users</a>
           <a href="/customers" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Customers</a>
+          <a href="/old-data" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Old data</a>
           <a href="/pending" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Pending list</a>
           <a href={`/api/dashboard/export?${qs}`} className="bg-brand text-white rounded-lg px-3 py-2 text-sm font-medium hover:bg-brand-hover">Export Excel</a>
         </div>
