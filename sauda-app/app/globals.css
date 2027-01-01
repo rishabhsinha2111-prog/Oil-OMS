@@ -23,3 +23,26 @@ body {
     text-wrap: balance;
   }
 }
+
+/* ---- Animated login ---- */
+@keyframes login-rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes login-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes login-drift-a { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(40px, -30px) scale(1.08); } }
+@keyframes login-drift-b { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(-36px, 28px) scale(1.1); } }
+@keyframes login-shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-8px); } 40% { transform: translateX(8px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(5px); } }
+@keyframes login-spin { to { transform: rotate(360deg); } }
+@keyframes login-pop { 0% { transform: scale(0.6); opacity: 0; } 70% { transform: scale(1.12); } 100% { transform: scale(1); opacity: 1; } }
+
+.login-rise { animation: login-rise 450ms ease-out both; }
+.login-rise-2 { animation: login-rise 450ms ease-out 120ms both; }
+.login-float { animation: login-float 4s ease-in-out infinite; }
+.login-drift-a { animation: login-drift-a 14s ease-in-out infinite; }
+.login-drift-b { animation: login-drift-b 18s ease-in-out infinite; }
+.login-shake { animation: login-shake 380ms ease-in-out; }
+.login-spin { animation: login-spin 700ms linear infinite; }
+.login-pop { animation: login-pop 260ms ease-out both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .login-rise, .login-rise-2, .login-float, .login-drift-a, .login-drift-b, .login-shake, .login-pop { animation: none; }
+  .login-spin { animation-duration: 1.6s; }
+}
