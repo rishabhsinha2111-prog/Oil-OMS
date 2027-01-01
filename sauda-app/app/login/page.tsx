@@ -70,7 +70,7 @@ export default function LoginPage() {
   }
 
   const input =
-    "w-full bg-white text-slate-900 border border-slate-300 rounded-lg px-3 py-3 text-base placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0f2942]/40 focus:border-[#0f2942] disabled:bg-slate-100";
+    "w-full bg-white text-slate-900 border border-slate-300 rounded-lg px-3 py-3 text-base placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand/40 focus:border-brand disabled:bg-slate-100";
 
   return (
     <main
@@ -131,7 +131,7 @@ export default function LoginPage() {
                 onClick={() => setShowPin((v) => !v)}
                 aria-label={showPin ? "Hide PIN" : "Show PIN"}
                 aria-pressed={showPin}
-                className="absolute inset-y-0 end-0 w-12 flex items-center justify-center text-slate-500 hover:text-slate-800 rounded-e-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0f2942]/40"
+                className="absolute inset-y-0 end-0 w-12 flex items-center justify-center text-slate-500 hover:text-slate-800 rounded-e-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
               >
                 <Eye off={showPin} />
               </button>
@@ -151,8 +151,8 @@ export default function LoginPage() {
             type="submit"
             disabled={loading || done}
             aria-busy={loading}
-            className={`w-full min-h-[48px] rounded-lg font-semibold text-white flex items-center justify-center gap-2 transition-all duration-150 active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#0f2942] disabled:cursor-not-allowed ${
-              done ? "bg-emerald-700" : "bg-[#0f2942] hover:bg-[#16385a] disabled:opacity-70"
+            className={`w-full min-h-[48px] rounded-lg font-semibold text-white flex items-center justify-center gap-2 transition-all duration-150 active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-brand disabled:cursor-not-allowed ${
+              done ? "bg-emerald-700" : "bg-brand hover:bg-brand-hover disabled:opacity-70"
             }`}
           >
             {done ? (
