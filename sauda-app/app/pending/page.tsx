@@ -77,7 +77,7 @@ export default function PendingPage() {
 
       <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
         <table className="w-full text-sm">
-          <thead className="text-gray-500 text-left">
+          <thead className="text-gray-500 text-start">
             <tr>
               <th className="p-2">Type</th>
               <th className="p-2">Counterparty</th>
