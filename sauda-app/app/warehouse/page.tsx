@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import AppShell from "@/app/components/AppShell";
 
 type Line = { sales_sauda_id: number; qty: string; item: string };
-type Req = { id: number; status: string; rsm: string | null; requested_by: string; requested_at: string; party_name: string; warehouse: string | null; invoice_no: string | null; invoiced_at: string | null; notes: string | null; lines: Line[] };
+type Req = { id: number; status: string; rsm: string | null; requested_by: string; requested_at: string; party_name: string; warehouse: string | null; invoice_no: string | null; vehicle_no: string | null; invoiced_at: string | null; notes: string | null; lines: Line[] };
 type Batch = { batch_id: string; warehouse: string; vehicle_mt: string | null; indent_date: string; created_by: string; received_at: string | null; lines: { ids: number[]; item_name: string; qty: number; indent_qty: number }[] };
 const nf = new Intl.NumberFormat("en-IN");
 const dt = (d: string) => new Date(d).toLocaleString("en-GB", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" });
@@ -16,6 +16,7 @@ export default function WarehousePage() {
   const [incoming, setIncoming] = useState<Batch[]>([]);
   const [recv, setRecv] = useState<Record<string, string>>({});
   const [inv, setInv] = useState<Record<number, string>>({});
+  const [veh, setVeh] = useState<Record<number, string>>({});
   const [open, setOpen] = useState<Record<number, boolean>>({});
   const [msg, setMsg] = useState("");
   const [loaded, setLoaded] = useState(false);
@@ -45,7 +46,7 @@ export default function WarehousePage() {
 
   async function dispatch(id: number) {
     setMsg("");
-    const r = await fetch(`/api/dispatch-request/${id}/dispatch`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ invoice_no: inv[id] }) });
+    const r = await fetch(`/api/dispatch-request/${id}/dispatch`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ invoice_no: inv[id], vehicle_no: veh[id] }) });
     const j = await r.json();
     if (!r.ok) setMsg(j.error || "Something went wrong");
     load();
@@ -99,7 +100,7 @@ export default function WarehousePage() {
               </div>
               <span className={`h-fit shrink-0 text-xs font-semibold rounded-full px-2.5 py-1 ${r.status === "approved" ? "bg-amber-100 text-amber-800" : "bg-green-100 text-green-800"}`}>{r.status === "approved" ? "Approved – awaiting dispatch" : "Dispatched"}</span>
             </div>
-            {r.invoice_no && <div className="text-sm text-green-700 font-medium mt-1">Invoice {r.invoice_no}{r.invoiced_at ? ` · ${dt(r.invoiced_at)}` : ""}</div>}
+            {r.invoice_no && <div className="text-sm text-green-700 font-medium mt-1">Invoice {r.invoice_no}{r.invoiced_at ? ` · ${dt(r.invoiced_at)}` : ""}{r.vehicle_no ? ` · Vehicle ${r.vehicle_no}` : ""}</div>}
             <div className="flex items-center justify-between border-t border-slate-100 mt-3 pt-3 gap-2 flex-wrap">
               <div className="text-xs text-slate-500">{r.lines.length} item{r.lines.length === 1 ? "" : "s"} · {nf.format(units(r))} units</div>
               <button onClick={() => setOpen({ ...open, [r.id]: !open[r.id] })} className="text-xs border border-slate-300 rounded-lg px-3 py-1.5 bg-white">View items {open[r.id] ? "▲" : "▼"}</button>
@@ -111,9 +112,11 @@ export default function WarehousePage() {
               </div>
             )}
             {r.status === "approved" && (
-              <div className="flex gap-2 mt-3">
+              <div className="flex gap-2 mt-3 flex-wrap">
                 <input value={inv[r.id] ?? ""} onChange={(e) => setInv({ ...inv, [r.id]: e.target.value })} placeholder="Invoice no."
-                  className="flex-1 border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white text-slate-900" />
+                  className="flex-1 min-w-[130px] border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white text-slate-900" />
+                <input value={veh[r.id] ?? ""} onChange={(e) => setVeh({ ...veh, [r.id]: e.target.value })} placeholder="Vehicle no. e.g. MH12AB1234"
+                  className="flex-1 min-w-[170px] border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white text-slate-900 uppercase" />
                 <button onClick={() => dispatch(r.id)} className="bg-green-800 text-white rounded-lg px-4 py-2 text-sm font-semibold">Mark dispatched</button>
               </div>
             )}
