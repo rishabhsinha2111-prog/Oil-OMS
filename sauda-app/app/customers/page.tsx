@@ -175,8 +175,8 @@ export default function CustomersPage() {
             return (
               <div key={p.id} className={`p-3 flex items-center gap-3 flex-wrap ${off ? "opacity-60" : ""}`}>
                 <div className="flex-1 min-w-[180px]">
-                  <div className="text-sm font-medium text-slate-900">{p.name}{off && <span className="text-xs text-red-500 ml-1">(inactive)</span>}</div>
-                  <div className="text-xs text-slate-500">{p.location || "—"}{bad && <span className="text-amber-600"> · RSM &quot;{p.salesman_name}&quot; is not a login</span>}</div>
+                  <div className="text-sm font-medium text-slate-900">{p.name}{off && <span className="text-xs text-red-600 ml-1">(inactive)</span>}</div>
+                  <div className="text-xs text-slate-500">{p.location || "—"}{bad && <span className="text-amber-700"> · RSM &quot;{p.salesman_name}&quot; is not a login</span>}</div>
                 </div>
                 <select className={`${field} ${bad ? "border-amber-400" : ""}`} value={p.salesman_name || ""} onChange={(e) => setRsm(p, e.target.value)}>
                   <option value="">Unassigned</option>
@@ -187,7 +187,7 @@ export default function CustomersPage() {
                 <div className="w-full flex items-center gap-2 flex-wrap text-xs text-slate-500">
                   <span>Other RSMs:</span>
                   {(p.extra_rsms || []).map((n) => (
-                    <span key={n} className="bg-slate-100 border border-slate-200 rounded-full px-2 py-0.5 text-slate-700">{n} <button onClick={() => setExtra(p, p.extra_rsms.filter((x) => x !== n))} className="text-slate-400 ml-1">×</button></span>
+                    <span key={n} className="bg-slate-100 border border-slate-200 rounded-full px-2 py-0.5 text-slate-700">{n} <button onClick={() => setExtra(p, p.extra_rsms.filter((x) => x !== n))} className="text-slate-500 ml-1">×</button></span>
                   ))}
                   <select className="border border-slate-300 rounded-md px-2 py-1 text-xs bg-white" value="" onChange={(e) => e.target.value && setExtra(p, [...(p.extra_rsms || []), e.target.value])}>
                     <option value="">+ add RSM</option>
