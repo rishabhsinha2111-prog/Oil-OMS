@@ -8,7 +8,7 @@ import { STATUS_LABEL, STATUS_TONE } from "@/lib/flow";
 type Line = { sales_sauda_id: number; qty: string; rate: string; item: string };
 type Req = {
   id: number; status: string; rsm: string | null; requested_by: string; requested_at: string; party_name: string; warehouse: string | null;
-  invoice_no: string | null; reject_reason: string | null; hold_reason: string | null; notes: string | null; lines: Line[];
+  invoice_no: string | null; vehicle_no: string | null; reject_reason: string | null; hold_reason: string | null; notes: string | null; lines: Line[];
 };
 type Tab = "pending" | "held" | "approved" | "dispatched" | "all";
 const nf = new Intl.NumberFormat("en-IN");
@@ -22,6 +22,7 @@ export default function DispatchRequestsPage() {
   const [rows, setRows] = useState<Req[]>([]);
   const [rsm, setRsm] = useState("");
   const [inv, setInv] = useState<Record<number, string>>({});
+  const [veh, setVeh] = useState<Record<number, string>>({});
   const [open, setOpen] = useState<Record<number, boolean>>({});
   const [msg, setMsg] = useState("");
   const [loaded, setLoaded] = useState(false);
@@ -120,7 +121,7 @@ export default function DispatchRequestsPage() {
                 </div>
                 {r.status === "held" && r.hold_reason && <div className="text-xs text-orange-700 mt-1">Held: {r.hold_reason}</div>}
                 {r.status === "rejected" && r.reject_reason && <div className="text-xs text-red-600 mt-1">Rejected: {r.reject_reason}</div>}
-                {r.invoice_no && <div className="text-sm text-green-700 font-medium mt-1">Invoice {r.invoice_no}</div>}
+                {r.invoice_no && <div className="text-sm text-green-700 font-medium mt-1">Invoice {r.invoice_no}{r.vehicle_no ? ` · Vehicle ${r.vehicle_no}` : ""}</div>}
 
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 mt-3 pt-3">
                   <div className="flex flex-wrap items-center gap-2">
@@ -135,7 +136,9 @@ export default function DispatchRequestsPage() {
                       <>
                         <input value={inv[r.id] ?? ""} onChange={(e) => setInv({ ...inv, [r.id]: e.target.value })} placeholder="Invoice no."
                           className="border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white text-slate-900 w-44" />
-                        <button onClick={() => post(`/api/dispatch-request/${r.id}/dispatch`, { invoice_no: inv[r.id] })} className="bg-green-800 text-white rounded-lg px-4 py-2 text-sm font-semibold">Mark dispatched</button>
+                        <input value={veh[r.id] ?? ""} onChange={(e) => setVeh({ ...veh, [r.id]: e.target.value })} placeholder="Vehicle no. (optional)"
+                          className="border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white text-slate-900 w-44 uppercase" />
+                        <button onClick={() => post(`/api/dispatch-request/${r.id}/dispatch`, { invoice_no: inv[r.id], vehicle_no: veh[r.id] })} className="bg-green-800 text-white rounded-lg px-4 py-2 text-sm font-semibold">Mark dispatched</button>
                         <button onClick={() => ask(r.id, "hold")} className="text-xs text-orange-700 px-1">Hold</button>
                       </>
                     )}
