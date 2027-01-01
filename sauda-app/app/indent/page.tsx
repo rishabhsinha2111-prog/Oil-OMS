@@ -230,7 +230,7 @@ export default function IndentPage() {
           {ok && <p className="text-sm text-emerald-700">{ok}</p>}
           <div className="flex items-center justify-between gap-3">
             <div className="text-sm"><div className="font-semibold text-slate-900">{nf.format(totalBoxes)} boxes · {nf.format(Math.round(totalKg))} kg</div><div className="text-xs text-slate-500">{vehicle ? `${vehicle} MT` : "no vehicle"} · {warehouse || "no warehouse"}{party ? ` · ${party}` : ""}</div></div>
-            <button onClick={submit} disabled={saving} className="bg-[#0f2942] text-white rounded-xl px-6 py-3 text-sm font-semibold disabled:opacity-50">{saving ? "Placing…" : "Place indent"}</button>
+            <button onClick={submit} disabled={saving} className="bg-brand text-white rounded-xl px-6 py-3 text-sm font-semibold disabled:opacity-50">{saving ? "Placing…" : "Place indent"}</button>
           </div>
         </div>
       </div>
