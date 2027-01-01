@@ -138,19 +138,19 @@ export default function PurchasePage() {
           </div>
           <div>
             <label className="text-sm text-gray-600">Quantity</label>
-            <input type="number" className="w-full bg-white text-slate-900 border border-slate-300 rounded-lg px-2.5 py-2 mt-1 focus:outline-none focus:ring-2 focus:ring-[#0f2942]/20 focus:border-[#0f2942]" value={qty} onChange={(e) => setQty(e.target.value)} />
+            <input type="number" className="w-full bg-white text-slate-900 border border-slate-300 rounded-lg px-2.5 py-2 mt-1 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand" value={qty} onChange={(e) => setQty(e.target.value)} />
           </div>
           <div>
             <label className="text-sm text-gray-600">Rate</label>
-            <input type="number" className="w-full bg-white text-slate-900 border border-slate-300 rounded-lg px-2.5 py-2 mt-1 focus:outline-none focus:ring-2 focus:ring-[#0f2942]/20 focus:border-[#0f2942]" value={rate} onChange={(e) => setRate(e.target.value)} />
+            <input type="number" className="w-full bg-white text-slate-900 border border-slate-300 rounded-lg px-2.5 py-2 mt-1 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand" value={rate} onChange={(e) => setRate(e.target.value)} />
           </div>
           <div>
             <label className="text-sm text-gray-600">Payment terms</label>
-            <input className="w-full bg-white text-slate-900 border border-slate-300 rounded-lg px-2.5 py-2 mt-1 focus:outline-none focus:ring-2 focus:ring-[#0f2942]/20 focus:border-[#0f2942]" value={paymentTerms} onChange={(e) => setPaymentTerms(e.target.value)} />
+            <input className="w-full bg-white text-slate-900 border border-slate-300 rounded-lg px-2.5 py-2 mt-1 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand" value={paymentTerms} onChange={(e) => setPaymentTerms(e.target.value)} />
           </div>
           <div>
             <label className="text-sm text-gray-600">Lifting window (days)</label>
-            <select className="w-full bg-white text-slate-900 border border-slate-300 rounded-lg px-2.5 py-2 mt-1 focus:outline-none focus:ring-2 focus:ring-[#0f2942]/20 focus:border-[#0f2942]" value={liftingDays} onChange={(e) => setLiftingDays(e.target.value)}>
+            <select className="w-full bg-white text-slate-900 border border-slate-300 rounded-lg px-2.5 py-2 mt-1 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand" value={liftingDays} onChange={(e) => setLiftingDays(e.target.value)}>
               <option value="21">21 days</option>
               <option value="30">30 days</option>
             </select>
@@ -158,12 +158,12 @@ export default function PurchasePage() {
         </div>
         <div>
           <label className="text-sm text-gray-600">Notes</label>
-          <input className="w-full bg-white text-slate-900 border border-slate-300 rounded-lg px-2.5 py-2 mt-1 focus:outline-none focus:ring-2 focus:ring-[#0f2942]/20 focus:border-[#0f2942]" value={notes} onChange={(e) => setNotes(e.target.value)} />
+          <input className="w-full bg-white text-slate-900 border border-slate-300 rounded-lg px-2.5 py-2 mt-1 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand" value={notes} onChange={(e) => setNotes(e.target.value)} />
         </div>
 
         {error && <p className="text-sm text-red-600">{error}</p>}
 
-        <button disabled={saving} className="w-full bg-[#0f2942] text-white rounded-lg py-2.5 font-medium hover:bg-[#16385a] transition-colors disabled:opacity-50">
+        <button disabled={saving} className="w-full bg-brand text-white rounded-lg py-2.5 font-medium hover:bg-brand-hover transition-colors disabled:opacity-50">
           {saving ? "Booking..." : "Book purchase sauda"}
         </button>
       </form>
@@ -172,7 +172,7 @@ export default function PurchasePage() {
         <h2 className="text-sm font-medium text-gray-600 mb-2">Recent bookings (each row is one tranche)</h2>
         <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
           <table className="w-full text-sm">
-            <thead className="text-gray-500 text-left">
+            <thead className="text-gray-500 text-start">
               <tr>
                 <th className="p-2">Company</th>
                 <th className="p-2">Item</th>
