@@ -29,13 +29,16 @@ export async function GET(req: NextRequest) {
   try {
     await client.query("BEGIN");
     const reqs = await client.query(
-      `SELECT dr.id, dr.rsm, dr.warehouse, dr.so_no, dr.notes, p.name AS party, COALESCE(NULLIF(p.cost_center,''),'OIL') AS cost_center
+      `SELECT dr.id, dr.rsm, dr.warehouse, dr.so_no, dr.notes, dr.vehicle_no, p.name AS party, COALESCE(NULLIF(p.cost_center,''),'OIL') AS cost_center
        FROM dispatch_requests dr JOIN parties p ON p.id = dr.party_id
        WHERE ${id ? "dr.id = $1" : "dr.status = 'approved' AND $1::int IS NULL"} AND dr.status IN ('approved','dispatched')
        ORDER BY dr.id FOR UPDATE OF dr`, [id || null]);
     if (reqs.rows.length === 0) { await client.query("ROLLBACK"); return NextResponse.json({ error: "No approved requests" }, { status: 404 }); }
 
     const now = new Date();
+    // Date column: today's date only (IST), no time
+    const ist = new Date(now.getTime() + 5.5 * 3600 * 1000);
+    const today = Math.round(Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate()) / 86400000) + 25569; // Excel date number, no time
     const rows: any[][] = [];
     for (const r of reqs.rows) {
       let docNo: string = r.so_no;
@@ -54,8 +57,8 @@ export async function GET(req: NextRequest) {
          WHERE l.request_id = $1 ORDER BY i.name, l.id`, [r.id]);
       for (const l of lines.rows) {
         const row: any[] = new Array(HEADERS.length).fill("");
-        row[0] = docNo; row[1] = now; row[3] = r.party; row[4] = branch; row[5] = (r.rsm || "").trim();
-        row[6] = r.cost_center; row[7] = "MAHARASHTRA"; row[8] = r.notes || "";
+        row[0] = docNo; row[1] = today; row[3] = r.party; row[4] = branch; row[5] = (r.rsm || "").trim();
+        row[6] = r.cost_center; row[7] = "MAHARASHTRA"; row[8] = r.notes || ""; row[13] = r.vehicle_no || "";
         row[16] = l.item; row[17] = l.item; row[18] = "Box"; row[19] = Number(l.qty); row[20] = Number(l.rate);
         rows.push(row);
       }
