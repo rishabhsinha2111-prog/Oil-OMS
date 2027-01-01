@@ -60,7 +60,7 @@ export default function PriceListPage() {
               <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="block mt-1 border border-slate-300 rounded-md px-2 py-1.5 text-sm bg-white text-slate-900" />
             </label>
             <div className="flex-1" />
-            <button onClick={save} disabled={busy} className="bg-[#0f2942] text-white rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50">Save price list</button>
+            <button onClick={save} disabled={busy} className="bg-brand text-white rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50">Save price list</button>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <span className="text-slate-600">Or upload Excel (Product, then DD, Jejuri, Mumbai, Nagpur columns):</span>
@@ -72,7 +72,7 @@ export default function PriceListPage() {
         </div>
         <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
           <table className="w-full text-sm min-w-[560px]">
-            <thead><tr className="bg-slate-100 text-slate-700"><th className="text-left px-2 py-1.5">Product</th>{WH.map((w) => <th key={w} className="px-2 py-1.5 w-24">{w}</th>)}</tr></thead>
+            <thead><tr className="bg-slate-100 text-slate-700"><th className="text-start px-2 py-1.5">Product</th>{WH.map((w) => <th key={w} className="px-2 py-1.5 w-24">{w}</th>)}</tr></thead>
             <tbody>
               {rows.map((r) => {
                 const head = r.category !== lastCat; lastCat = r.category;
@@ -86,7 +86,7 @@ export default function PriceListPage() {
                         return (
                           <td key={w} className="px-1 py-1">
                             <input type="number" value={vals[`${r.id}|${w}`] ?? ""} onChange={(e) => setVals({ ...vals, [`${r.id}|${w}`]: e.target.value })}
-                              className={`w-full border border-slate-300 rounded px-1.5 py-1 text-right tabular-nums bg-white ${carried ? "text-slate-400 italic" : "text-slate-900"}`} />
+                              className={`w-full border border-slate-300 rounded px-1.5 py-1 text-end tabular-nums bg-white ${carried ? "text-slate-500 italic" : "text-slate-900"}`} />
                           </td>
                         );
                       })}
