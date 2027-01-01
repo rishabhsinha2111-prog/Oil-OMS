@@ -83,7 +83,7 @@ export default function DispatchRequestsPage() {
   return (
     <AppShell wide note="You approve or hold dispatch requests and see full financials. Warehouse managers dispatch approved requests and enter the invoice number. DD requests are dispatched here.">
       <div className="grid grid-cols-3 gap-2">
-        {can("approvals") && tile("Awaiting approval", String(count("pending")), sumVal("pending"), "text-amber-600")}
+        {can("approvals") && tile("Awaiting approval", String(count("pending")), sumVal("pending"), "text-amber-700")}
         {can("approved") && tile("Approved, awaiting dispatch", String(count("approved")), sumVal("approved"), "text-blue-800")}
         {can("dispatched") && tile("Dispatched", String(count("dispatched")), sumVal("dispatched"), "text-green-700")}
       </div>
@@ -114,7 +114,7 @@ export default function DispatchRequestsPage() {
                     <div className="font-semibold text-slate-900">{r.party_name}{r.warehouse && <span className="ml-2 text-xs rounded-full bg-slate-100 border border-slate-300 px-2 py-0.5 text-slate-700 font-medium">{r.warehouse}</span>}</div>
                     <div className="text-xs text-slate-500">DR-{r.id} · {dt(r.requested_at)} · {nf.format(units(r))} units · {r.requested_by}</div>
                   </div>
-                  <div className="text-right shrink-0">
+                  <div className="text-end shrink-0">
                     <span className={`text-xs font-semibold rounded-full px-2.5 py-1 ${STATUS_TONE[r.status]}`}>{STATUS_LABEL[r.status]}</span>
                     <div className="text-lg font-bold mt-1">{inr(value(r))}</div>
                   </div>
@@ -158,7 +158,7 @@ export default function DispatchRequestsPage() {
                   <div className="mt-2 space-y-1 text-sm">
                     {r.lines.map((l, i) => (
                       <div key={i} className="flex justify-between text-slate-700">
-                        <span>{l.item} <span className="text-xs text-slate-400">@ ₹{Number(l.rate).toLocaleString("en-IN")}</span></span>
+                        <span>{l.item} <span className="text-xs text-slate-500">@ ₹{Number(l.rate).toLocaleString("en-IN")}</span></span>
                         <b className="tabular-nums">{nf.format(Number(l.qty))}</b>
                       </div>
                     ))}
