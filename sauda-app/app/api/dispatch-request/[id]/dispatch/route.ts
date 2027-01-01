@@ -12,9 +12,11 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   if (!user || (user.role !== "warehouse" && user.role !== "purchase" && user.role !== "admin")) {
     return NextResponse.json({ error: "Not authorized" }, { status: 403 });
   }
-  const { invoice_no } = await req.json();
+  const { invoice_no, vehicle_no } = await req.json();
+  const veh = String(vehicle_no || "").trim().toUpperCase().replace(/\s+/g, " ");
   const inv = String(invoice_no || "").trim();
   if (!inv) return NextResponse.json({ error: "Enter the invoice number" }, { status: 400 });
+  if (user.role === "warehouse" && !veh) return NextResponse.json({ error: "Enter the vehicle number" }, { status: 400 });
   const id = Number(params.id);
 
   const client = await pool.connect();
@@ -45,7 +47,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       const now = Number(row.lifted) + Number(l.qty);
       await client.query(`UPDATE sales_sauda SET sold_qty=$2, status = CASE WHEN $2 >= qty THEN 'closed' ELSE status END WHERE id=$1`, [l.sales_sauda_id, now]);
     }
-    await client.query(`UPDATE dispatch_requests SET status='dispatched', invoice_no=$2, invoiced_by=$3, invoiced_at=now() WHERE id=$1`, [id, inv, user.name]);
+    await client.query(`UPDATE dispatch_requests SET status='dispatched', invoice_no=$2, invoiced_by=$3, invoiced_at=now(), vehicle_no=$4 WHERE id=$1`, [id, inv, user.name, veh || null]);
     await client.query("COMMIT");
     return NextResponse.json({ ok: true });
   } catch (e: any) {
