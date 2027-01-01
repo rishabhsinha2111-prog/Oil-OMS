@@ -31,15 +31,15 @@ const dmy = (d: string) => d.split("-").reverse().join("-");
 const todayIST = () => new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
 
 function Num({ v, bold }: { v: number | null | undefined; bold?: boolean }) {
-  if (v === null || v === undefined) return <td className="px-2 py-1 text-right text-slate-400">–</td>;
-  const cls = v < 0 ? "text-red-600 font-semibold" : v === 0 ? "text-slate-400" : bold ? "font-semibold" : "";
-  return <td className={`px-2 py-1 text-right tabular-nums ${cls}`}>{nf.format(v)}</td>;
+  if (v === null || v === undefined) return <td className="px-2 py-1 text-end text-slate-500">–</td>;
+  const cls = v < 0 ? "text-red-600 font-semibold" : v === 0 ? "text-slate-500" : bold ? "font-semibold" : "";
+  return <td className={`px-2 py-1 text-end tabular-nums ${cls}`}>{nf.format(v)}</td>;
 }
 
 function Rate({ v, flag }: { v: number | null; flag?: boolean }) {
-  if (v === null) return <td className="px-2 py-1 text-center text-slate-400">–</td>;
+  if (v === null) return <td className="px-2 py-1 text-center text-slate-500">–</td>;
   return (
-    <td className={`px-2 py-1 text-right tabular-nums whitespace-nowrap ${flag ? "bg-amber-50 text-amber-800 font-semibold" : ""}`}>
+    <td className={`px-2 py-1 text-end tabular-nums whitespace-nowrap ${flag ? "bg-amber-50 text-amber-800 font-semibold" : ""}`}>
       ₹{v.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
       {flag ? " !" : ""}
     </td>
@@ -130,7 +130,7 @@ export default function DashboardPage() {
           <a href="/users" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Users</a>
           <a href="/customers" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Customers</a>
           <a href="/pending" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Pending list</a>
-          <a href={`/api/dashboard/export?${qs}`} className="bg-[#0f2942] text-white rounded-lg px-3 py-2 text-sm font-medium hover:bg-[#16395a]">Export Excel</a>
+          <a href={`/api/dashboard/export?${qs}`} className="bg-brand text-white rounded-lg px-3 py-2 text-sm font-medium hover:bg-brand-hover">Export Excel</a>
         </div>
 
         {error && <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg p-3">{error}</div>}
@@ -138,7 +138,7 @@ export default function DashboardPage() {
         <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
           <div className="px-4 pt-3 pb-1 flex flex-wrap items-baseline justify-between gap-2">
             <div className="text-sm font-semibold text-slate-900">
-              RMC INDIA PVT LTD · MAHARASHTRA · AS ON {dmy(date)} {loading && <span className="text-slate-400 font-normal">· loading…</span>}
+              RMC INDIA PVT LTD · MAHARASHTRA · AS ON {dmy(date)} {loading && <span className="text-slate-500 font-normal">· loading…</span>}
             </div>
             <div className="text-xs text-slate-500">
               {data?.stock_date ? `Stock as on ${dmy(data.stock_date)}` : "No stock uploaded yet, so Stock shows 0"}
@@ -153,7 +153,7 @@ export default function DashboardPage() {
             <table className="min-w-[1400px] w-full text-[13px] border-collapse">
               <thead>
                 <tr className="bg-slate-100 text-slate-700">
-                  <th rowSpan={2} className="border border-slate-300 px-2 py-1 text-left sticky left-0 bg-slate-100">Product</th>
+                  <th rowSpan={2} className="border border-slate-300 px-2 py-1 text-start sticky left-0 bg-slate-100">Product</th>
                   <th colSpan={4} className="border border-slate-300 px-2 py-1">SIKOF</th>
                   <th colSpan={5} className="border border-slate-300 px-2 py-1">RMC</th>
                   <th rowSpan={2} className="border border-slate-300 px-2 py-1">Transit</th>
@@ -212,16 +212,16 @@ export default function DashboardPage() {
           <div className="grid gap-3 md:grid-cols-2">
             <div className="bg-white border border-slate-200 rounded-xl p-4">
               <h2 className="text-sm font-semibold text-slate-900 mb-2">{sel.name}: open SIKOF saudas</h2>
-              {!detail ? <p className="text-sm text-slate-400">Loading…</p> : detail.purchase.length === 0 ? <p className="text-sm text-slate-500">None open.</p> : (
+              {!detail ? <p className="text-sm text-slate-500">Loading…</p> : detail.purchase.length === 0 ? <p className="text-sm text-slate-500">None open.</p> : (
                 <table className="w-full text-sm">
-                  <thead className="text-slate-500 text-left"><tr><th className="py-1">Booked</th><th>Rate</th><th className="text-right">Pending</th><th className="text-right">Expiry</th></tr></thead>
+                  <thead className="text-slate-500 text-start"><tr><th className="py-1">Booked</th><th>Rate</th><th className="text-end">Pending</th><th className="text-end">Expiry</th></tr></thead>
                   <tbody>
                     {detail.purchase.map((p) => (
                       <tr key={p.id} className="border-t border-slate-100">
                         <td className="py-1">{dmy(p.booking_date)}</td>
                         <td>₹{Number(p.rate).toLocaleString("en-IN")}</td>
-                        <td className="text-right tabular-nums">{nf.format(Number(p.remaining))}</td>
-                        <td className={`text-right ${p.expiry_date && p.expiry_date < date ? "text-red-600 font-semibold" : ""}`}>{p.expiry_date ? dmy(p.expiry_date) : "–"}</td>
+                        <td className="text-end tabular-nums">{nf.format(Number(p.remaining))}</td>
+                        <td className={`text-end ${p.expiry_date && p.expiry_date < date ? "text-red-600 font-semibold" : ""}`}>{p.expiry_date ? dmy(p.expiry_date) : "–"}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -230,18 +230,18 @@ export default function DashboardPage() {
             </div>
             <div className="bg-white border border-slate-200 rounded-xl p-4">
               <h2 className="text-sm font-semibold text-slate-900 mb-2">{sel.name}: pending sales</h2>
-              {!detail ? <p className="text-sm text-slate-400">Loading…</p> : detail.sales.length === 0 ? <p className="text-sm text-slate-500">None pending.</p> : (
+              {!detail ? <p className="text-sm text-slate-500">Loading…</p> : detail.sales.length === 0 ? <p className="text-sm text-slate-500">None pending.</p> : (
                 <div className="max-h-96 overflow-y-auto">
                   <table className="w-full text-sm">
-                    <thead className="text-slate-500 text-left sticky top-0 bg-white"><tr><th className="py-1">Party</th><th>Loc</th><th>Rate</th><th className="text-right">Pending</th><th className="text-right">Expiry</th></tr></thead>
+                    <thead className="text-slate-500 text-start sticky top-0 bg-white"><tr><th className="py-1">Party</th><th>Loc</th><th>Rate</th><th className="text-end">Pending</th><th className="text-end">Expiry</th></tr></thead>
                     <tbody>
                       {detail.sales.map((s) => (
                         <tr key={s.id} className="border-t border-slate-100">
-                          <td className="py-1 pr-2">{s.party}<div className="text-xs text-slate-400">{s.salesman}</div></td>
+                          <td className="py-1 pr-2">{s.party}<div className="text-xs text-slate-500">{s.salesman}</div></td>
                           <td>{s.location}</td>
                           <td>₹{Number(s.rate).toLocaleString("en-IN")}</td>
-                          <td className="text-right tabular-nums">{nf.format(Number(s.remaining))}</td>
-                          <td className={`text-right ${s.expiry_date && s.expiry_date < date ? "text-red-600 font-semibold" : ""}`}>{s.expiry_date ? dmy(s.expiry_date) : "–"}</td>
+                          <td className="text-end tabular-nums">{nf.format(Number(s.remaining))}</td>
+                          <td className={`text-end ${s.expiry_date && s.expiry_date < date ? "text-red-600 font-semibold" : ""}`}>{s.expiry_date ? dmy(s.expiry_date) : "–"}</td>
                         </tr>
                       ))}
                     </tbody>
