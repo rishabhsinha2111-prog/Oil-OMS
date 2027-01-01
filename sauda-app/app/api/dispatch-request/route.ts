@@ -21,7 +21,7 @@ export async function GET(req: NextRequest) {
   if (status && status !== "all") { params.push(status); where += ` AND dr.status = $${params.length}`; }
   const rows = await query(
     `SELECT dr.id, dr.status, dr.rsm, dr.requested_by, dr.requested_at, dr.decided_by, dr.decided_at, dr.reject_reason,
-            dr.invoice_no, dr.invoiced_at, dr.notes, dr.warehouse, dr.hold_reason, p.name AS party_name,
+            dr.invoice_no, dr.vehicle_no, dr.invoiced_at, dr.notes, dr.warehouse, dr.hold_reason, p.name AS party_name,
             (SELECT json_agg(json_build_object('sales_sauda_id', l.sales_sauda_id, 'qty', l.qty, 'rate', ss.rate, 'item', i.name) ORDER BY i.name, l.id)
                FROM dispatch_request_lines l JOIN sales_sauda ss ON ss.id = l.sales_sauda_id JOIN items i ON i.id = ss.item_id
               WHERE l.request_id = dr.id) AS lines
