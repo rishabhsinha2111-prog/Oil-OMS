@@ -49,7 +49,7 @@ export default function SalesDispatches() {
       <div className="text-xs text-slate-500">Today&apos;s summary · {today.split("-").reverse().join(" / ")}</div>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
         {tile("Requests today", String(todayRows.length), `${nf.format(todayRows.reduce((a, r) => a + units(r), 0))} units`)}
-        {tile("Awaiting approval", String(rows.filter((r) => r.status === "pending" || r.status === "held").length), `${nf.format(sum((r) => r.status === "pending" || r.status === "held"))} units`, "text-amber-600")}
+        {tile("Awaiting approval", String(rows.filter((r) => r.status === "pending" || r.status === "held").length), `${nf.format(sum((r) => r.status === "pending" || r.status === "held"))} units`, "text-amber-700")}
         {tile("Approved", String(rows.filter((r) => r.status === "approved").length), `${nf.format(sum((r) => r.status === "approved"))} units`, "text-blue-800")}
         {tile("Dispatched", String(rows.filter((r) => r.status === "dispatched").length), `${nf.format(sum((r) => r.status === "dispatched"))} units`, "text-green-700")}
       </div>

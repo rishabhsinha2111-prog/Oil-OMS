@@ -11,6 +11,8 @@ const config: Config = {
       colors: {
         background: "var(--background)",
         foreground: "var(--foreground)",
+        // Brand (RMC navy) - use these instead of hard-coded hex values
+        brand: { DEFAULT: "#0f2942", hover: "#16385a", soft: "#1b4a73" },
       },
     },
   },

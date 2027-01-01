@@ -79,7 +79,7 @@ export default function UsersPage() {
           {role === "sales" && <p className="text-xs text-slate-500">A sales rep only sees the parties mapped to the same name, so type the name exactly as it appears against the parties.</p>}
           {err && <p className="text-sm text-red-600">{err}</p>}
           {msg && <p className="text-sm text-emerald-700">{msg}</p>}
-          <button className="bg-[#0f2942] text-white rounded-lg px-4 py-2 text-sm font-semibold">Add user</button>
+          <button className="bg-brand text-white rounded-lg px-4 py-2 text-sm font-semibold">Add user</button>
         </form>
 
         <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
@@ -120,7 +120,7 @@ export default function UsersPage() {
                 <p className="text-xs text-slate-500">Changing the name also moves this person&apos;s existing saudas, requests and indents to the new name.</p>
                 {err && <p className="text-sm text-red-600">{err}</p>}
                 <div className="flex gap-2">
-                  <button onClick={saveEdit} className="bg-[#0f2942] text-white rounded-lg px-4 py-2 text-sm font-semibold">Save changes</button>
+                  <button onClick={saveEdit} className="bg-brand text-white rounded-lg px-4 py-2 text-sm font-semibold">Save changes</button>
                   <button onClick={() => setEdit(null)} className="border border-slate-300 bg-white rounded-lg px-4 py-2 text-sm">Cancel</button>
                 </div>
               </div>

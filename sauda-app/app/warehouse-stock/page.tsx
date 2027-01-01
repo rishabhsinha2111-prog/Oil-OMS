@@ -10,7 +10,7 @@ const dmy = (d: string) => d.split("-").reverse().join("-");
 const todayIST = () => new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
 
 const Cell = ({ v }: { v: number }) => (
-  <td className={`px-2 py-1 text-right tabular-nums ${v < 0 ? "text-red-600 font-semibold" : v === 0 ? "text-slate-300" : ""}`}>{v === 0 ? "–" : nf.format(v)}</td>
+  <td className={`px-2 py-1 text-end tabular-nums ${v < 0 ? "text-red-600 font-semibold" : v === 0 ? "text-slate-300" : ""}`}>{v === 0 ? "–" : nf.format(v)}</td>
 );
 
 export default function WarehouseStockPage() {
@@ -48,7 +48,7 @@ export default function WarehouseStockPage() {
           <table className="w-full text-[13px] border-collapse min-w-[640px] mt-2">
             <thead>
               <tr className="bg-slate-100 text-slate-700">
-                <th className="border border-slate-300 px-2 py-1 text-left">Product</th>
+                <th className="border border-slate-300 px-2 py-1 text-start">Product</th>
                 {(data?.warehouses ?? []).map((w) => <th key={w} className="border border-slate-300 px-2 py-1">{w}</th>)}
                 <th className="border border-slate-300 px-2 py-1">Transit</th>
                 <th className="border border-slate-300 px-2 py-1">In transit</th>
@@ -61,16 +61,16 @@ export default function WarehouseStockPage() {
                   <td className="border border-slate-200 px-2 py-1 font-medium whitespace-nowrap">{r.name}</td>
                   {(data?.warehouses ?? []).map((w) => <Cell key={w} v={r.by[w] ?? 0} />)}
                   <Cell v={r.transit} /><Cell v={r.ddTransit} />
-                  <td className="border border-slate-200 px-2 py-1 text-right font-semibold tabular-nums">{nf.format(r.total)}</td>
+                  <td className="border border-slate-200 px-2 py-1 text-end font-semibold tabular-nums">{nf.format(r.total)}</td>
                 </tr>
               ))}
               {data && (
                 <tr className="bg-slate-100 font-semibold">
                   <td className="border border-slate-300 px-2 py-1">Grand Total</td>
-                  {data.warehouses.map((w) => <td key={w} className="border border-slate-300 px-2 py-1 text-right tabular-nums">{nf.format(tot((r) => r.by[w] ?? 0))}</td>)}
-                  <td className="border border-slate-300 px-2 py-1 text-right tabular-nums">{nf.format(tot((r) => r.transit))}</td>
-                  <td className="border border-slate-300 px-2 py-1 text-right tabular-nums">{nf.format(tot((r) => r.ddTransit))}</td>
-                  <td className="border border-slate-300 px-2 py-1 text-right tabular-nums">{nf.format(tot((r) => r.total))}</td>
+                  {data.warehouses.map((w) => <td key={w} className="border border-slate-300 px-2 py-1 text-end tabular-nums">{nf.format(tot((r) => r.by[w] ?? 0))}</td>)}
+                  <td className="border border-slate-300 px-2 py-1 text-end tabular-nums">{nf.format(tot((r) => r.transit))}</td>
+                  <td className="border border-slate-300 px-2 py-1 text-end tabular-nums">{nf.format(tot((r) => r.ddTransit))}</td>
+                  <td className="border border-slate-300 px-2 py-1 text-end tabular-nums">{nf.format(tot((r) => r.total))}</td>
                 </tr>
               )}
             </tbody>

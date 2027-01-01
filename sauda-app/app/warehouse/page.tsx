@@ -79,7 +79,7 @@ export default function WarehousePage() {
                   <span className="flex items-center gap-3 shrink-0">
                     <span className="text-slate-500 tabular-nums">{nf.format(l.qty)}</span>
                     <input type="number" min={0} max={l.qty} value={recv[b.batch_id + ":" + l.ids[0]] ?? String(l.qty)} onChange={(e) => setRecv({ ...recv, [b.batch_id + ":" + l.ids[0]]: e.target.value })}
-                      className="w-24 border border-slate-300 rounded-lg px-2 py-1.5 text-right bg-white text-slate-900" />
+                      className="w-24 border border-slate-300 rounded-lg px-2 py-1.5 text-end bg-white text-slate-900" />
                   </span>
                 </div>
               ))}

@@ -77,7 +77,7 @@ export default function SalesHome() {
   }, [shown]);
 
   const pill = (active: boolean, tone: string) =>
-    `rounded-full border px-3 py-1 text-xs font-semibold ${tone} ${active ? "ring-2 ring-[#0f2942]/40" : ""}`;
+    `rounded-full border px-3 py-1 text-xs font-semibold ${tone} ${active ? "ring-2 ring-brand/40" : ""}`;
 
   return (
     <SalesShell active="mine">
@@ -121,7 +121,7 @@ export default function SalesHome() {
                   <div key={item} className="mt-3 border-t border-slate-200 pt-2">
                     <div className="flex justify-between gap-2">
                       <div className="text-sm text-slate-700">{item}</div>
-                      <a href={`/sales/${histId}`} className="text-xs font-semibold text-[#0f2942] shrink-0">History ›</a>
+                      <a href={`/sales/${histId}`} className="text-xs font-semibold text-brand shrink-0">History ›</a>
                     </div>
                     <div className="mt-1 space-y-0.5 text-sm">
                       <div className="flex justify-between text-slate-600"><span>Sold</span><b className="text-slate-900">{nf.format(sold)}</b></div>
@@ -156,7 +156,7 @@ export default function SalesHome() {
               })}
               {openRows.length > 0 && (
                 <a href={`/sales/dispatch?party=${encodeURIComponent(partyName)}`}
-                  className={`block text-center rounded-lg py-2 mt-3 text-sm font-semibold ${allExpired ? "bg-white border border-[#0f2942] text-[#0f2942]" : "bg-[#0f2942] text-white"}`}>
+                  className={`block text-center rounded-lg py-2 mt-3 text-sm font-semibold ${allExpired ? "bg-white border border-brand text-brand" : "bg-brand text-white"}`}>
                   Confirm dispatch
                 </a>
               )}

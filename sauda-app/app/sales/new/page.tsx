@@ -164,7 +164,7 @@ export default function NewSaudaPage() {
             )}
             <div className="mt-3 flex items-center justify-between gap-3">
               <label className="text-xs text-slate-500 flex items-center gap-2">Rate ₹
-                <input type="number" inputMode="decimal" value={rate[i.id] ?? ""} onChange={(e) => setRate({ ...rate, [i.id]: e.target.value })} className="w-28 border border-slate-300 rounded-lg px-2 py-1.5 text-sm text-right bg-white text-slate-900" />
+                <input type="number" inputMode="decimal" value={rate[i.id] ?? ""} onChange={(e) => setRate({ ...rate, [i.id]: e.target.value })} className="w-28 border border-slate-300 rounded-lg px-2 py-1.5 text-sm text-end bg-white text-slate-900" />
               </label>
               <div className="flex items-center gap-2">
                 <button type="button" onClick={() => setQ(i.id, q - 1)} disabled={q === 0} className="w-10 h-10 rounded-full bg-slate-100 text-slate-500 text-xl disabled:opacity-50">−</button>
@@ -184,7 +184,7 @@ export default function NewSaudaPage() {
           {ok && <p className="text-xs text-green-700">{ok}</p>}
           <div className="flex items-center justify-between gap-3">
             <div className="text-sm"><b>{lines.length}</b> product{lines.length === 1 ? "" : "s"} · <b>{nf.format(totalUnits)}</b> units</div>
-            <button onClick={book} disabled={saving || lines.length === 0} className="bg-[#0f2942] text-white rounded-lg px-6 py-2.5 text-sm font-semibold disabled:opacity-40">{saving ? "Booking…" : "Book sauda"}</button>
+            <button onClick={book} disabled={saving || lines.length === 0} className="bg-brand text-white rounded-lg px-6 py-2.5 text-sm font-semibold disabled:opacity-40">{saving ? "Booking…" : "Book sauda"}</button>
           </div>
         </div>
       </div>
