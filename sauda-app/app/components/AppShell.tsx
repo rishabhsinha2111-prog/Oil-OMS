@@ -7,7 +7,7 @@ export type Tab = { key: string; label: string; href: string };
 
 const ROLE: Record<string, { label: string; pill: string; note: string }> = {
   sales: { label: "Sales", pill: "bg-blue-700", note: "bg-blue-50 border-blue-100 text-blue-800" },
-  purchase: { label: "Accounts", pill: "bg-amber-600", note: "bg-amber-50 border-amber-100 text-amber-800" },
+  purchase: { label: "Accounts", pill: "bg-amber-700", note: "bg-amber-50 border-amber-100 text-amber-800" },
   admin: { label: "Admin", pill: "bg-indigo-600", note: "bg-indigo-50 border-indigo-100 text-indigo-800" },
   warehouse: { label: "Warehouse", pill: "bg-green-700", note: "bg-green-50 border-green-100 text-green-800" },
 };
