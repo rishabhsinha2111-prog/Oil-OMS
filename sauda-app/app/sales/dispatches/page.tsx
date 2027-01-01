@@ -7,7 +7,7 @@ import { STATUS_LABEL, STATUS_TONE } from "@/lib/flow";
 type Line = { sales_sauda_id: number; qty: string; rate: string; item: string };
 type Req = {
   id: number; status: string; party_name: string; warehouse: string | null; requested_at: string;
-  invoice_no: string | null; reject_reason: string | null; hold_reason: string | null; notes: string | null; lines: Line[];
+  invoice_no: string | null; vehicle_no: string | null; reject_reason: string | null; hold_reason: string | null; notes: string | null; lines: Line[];
 };
 const nf = new Intl.NumberFormat("en-IN");
 const dt = (d: string) => new Date(d).toLocaleString("en-GB", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" });
@@ -67,7 +67,7 @@ export default function SalesDispatches() {
           </div>
           {r.status === "held" && r.hold_reason && <div className="text-xs text-orange-700 mt-1">Held: {r.hold_reason}</div>}
           {r.status === "rejected" && r.reject_reason && <div className="text-xs text-red-600 mt-1">Rejected: {r.reject_reason}</div>}
-          {r.invoice_no && <div className="text-sm text-green-700 font-medium mt-1">Invoice {r.invoice_no}</div>}
+          {r.invoice_no && <div className="text-sm text-green-700 font-medium mt-1">Invoice {r.invoice_no}{r.vehicle_no ? ` · Vehicle ${r.vehicle_no}` : ""}</div>}
           <div className="flex items-center justify-between border-t border-slate-100 mt-3 pt-2">
             <div className="text-xs text-slate-500">{r.lines.length} item{r.lines.length === 1 ? "" : "s"} · {nf.format(units(r))} units</div>
             <div className="flex gap-2">
