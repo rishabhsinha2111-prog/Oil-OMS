@@ -75,7 +75,7 @@ export default function ApprovalsPage() {
     <AppShell wide note="Sales team saudas wait here. Only approved saudas count in the dashboard and reach the pending list. A rate different from the price list is flagged.">
       <a href="/dashboard" className="text-sm text-slate-500">‹ Dashboard</a>
       <div className="grid grid-cols-3 gap-2">
-        {tile("Awaiting approval", String(pendingRows.length), `${inr(val(pendingRows))}`, "text-amber-600")}
+        {tile("Awaiting approval", String(pendingRows.length), `${inr(val(pendingRows))}`, "text-amber-700")}
         {tile("Rate changed vs list", String(rateChanges.length), "among awaiting", "text-red-600")}
         {tile("Approved today", tab === "approved" || tab === "all" ? String(approvedToday) : "–", "open the Approved tab", "text-green-700")}
       </div>
@@ -99,7 +99,7 @@ export default function ApprovalsPage() {
         const isOpen = open[r] ?? tab === "pending";
         return (
           <div key={r} className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-            <button onClick={() => setOpen({ ...open, [r]: !isOpen })} className="w-full px-4 py-3 bg-slate-100 flex justify-between items-center text-left">
+            <button onClick={() => setOpen({ ...open, [r]: !isOpen })} className="w-full px-4 py-3 bg-slate-100 flex justify-between items-center text-start">
               <span className="font-semibold text-slate-900">{r} <span className="font-normal text-sm text-slate-500">· {all.length} sauda{all.length === 1 ? "" : "s"} · {inr(val(all))}{all.some((x) => diff(x) !== 0) ? " · rate change" : ""}</span></span>
               <span className="text-slate-500">{isOpen ? "▲" : "▼"}</span>
             </button>
@@ -117,7 +117,7 @@ export default function ApprovalsPage() {
                         {d !== 0 && <div className={`text-xs font-semibold ${d < 0 ? "text-red-600" : "text-green-700"}`}>List ₹{Number(s.list_rate).toLocaleString("en-IN")} → booked ₹{Number(s.rate).toLocaleString("en-IN")} ({d > 0 ? "+" : ""}{d}/unit, {d > 0 ? "+" : ""}{inr(d * Number(s.qty))} total)</div>}
                         {s.approval_status === "rejected" && <div className="text-xs text-red-600">Rejected{s.reject_reason ? `: ${s.reject_reason}` : ""}</div>}
                       </div>
-                      <div className="text-right shrink-0">
+                      <div className="text-end shrink-0">
                         <div className="font-semibold">{inr(Number(s.qty) * Number(s.rate))}</div>
                         <span className={`text-[11px] font-semibold rounded-full px-2 py-0.5 ${s.approval_status === "approved" ? "bg-green-100 text-green-800" : s.approval_status === "rejected" ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-800"}`}>{s.approval_status === "pending" ? "Awaiting" : s.approval_status === "approved" ? "Approved" : "Rejected"}</span>
                         {s.approval_status === "pending" && <div><button onClick={() => act("reject", [s.id])} className="text-xs text-red-600 mt-1">Reject</button></div>}
