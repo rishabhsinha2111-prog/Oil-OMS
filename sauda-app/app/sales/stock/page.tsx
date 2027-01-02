@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import SalesShell from "@/app/components/SalesShell";
 
-type Row = { id: number; name: string; category: string; by: Record<string, number>; transit: number; ddTransit: number; total: number };
+type Row = { id: number; name: string; short_name?: string | null; category: string; by: Record<string, number>; transit: number; ddTransit: number; total: number };
 type Rates = Record<number, Record<string, { rate: number }>>;
 const nf = new Intl.NumberFormat("en-IN");
 const dmy = (d: string) => d.split("-").reverse().join("-");
@@ -33,14 +33,14 @@ export default function SalesStock() {
             {head && <div className="text-xs font-semibold tracking-wide text-slate-500 mt-2 mb-1">{r.category}</div>}
             <div className="bg-white border border-slate-200 rounded-xl p-3">
               <div className="flex justify-between gap-2">
-                <div className="font-semibold text-sm text-slate-900">{r.name}</div>
+                <div className="font-semibold text-sm text-slate-900">{r.short_name || r.name}</div>
                 <div className="text-sm font-semibold text-green-700 shrink-0">{nf.format(r.total)}</div>
               </div>
               <div className="mt-2 grid grid-cols-4 gap-2 text-xs">
                 {["Jejuri", "Mumbai", "Nagpur"].map((w) => (
-                  <div key={w}><div className="text-slate-500">{w}</div><div className="font-semibold">{nf.format(r.by[w] ?? 0)}</div>{pr[w] && <div className="text-slate-400">₹{pr[w].rate.toLocaleString("en-IN")}</div>}</div>
+                  <div key={w}><div className="text-slate-500">{w}</div><div className="font-semibold">{nf.format(r.by[w] ?? 0)}</div>{pr[w] && <div className="text-slate-500">₹{pr[w].rate.toLocaleString("en-IN")}</div>}</div>
                 ))}
-                <div><div className="text-slate-500">DD / transit</div><div className="font-semibold">{nf.format(r.ddTransit + r.transit)}</div>{pr["DD"] && <div className="text-slate-400">₹{pr["DD"].rate.toLocaleString("en-IN")}</div>}</div>
+                <div><div className="text-slate-500">DD / transit</div><div className="font-semibold">{nf.format(r.ddTransit + r.transit)}</div>{pr["DD"] && <div className="text-slate-500">₹{pr["DD"].rate.toLocaleString("en-IN")}</div>}</div>
               </div>
             </div>
           </div>
