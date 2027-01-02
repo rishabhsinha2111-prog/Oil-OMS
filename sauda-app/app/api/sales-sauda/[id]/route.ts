@@ -1,6 +1,7 @@
 export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
+import { itemLabel } from "@/lib/shortname";
 import { query } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 
@@ -11,7 +12,7 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
   if (!Number.isInteger(id)) return NextResponse.json({ error: "Bad id" }, { status: 400 });
 
   const rows = await query<any>(
-    `SELECT ss.*, p.name AS party_name, p.location AS party_location, i.name AS item_name,
+    `SELECT ss.*, p.name AS party_name, p.location AS party_location, ${itemLabel(user.role)} AS item_name,
             COALESCE((SELECT SUM(l.qty) FROM sales_lifts l WHERE l.sales_sauda_id = ss.id), 0) AS lifted_qty
      FROM sales_sauda ss
      JOIN parties p ON p.id = ss.party_id
