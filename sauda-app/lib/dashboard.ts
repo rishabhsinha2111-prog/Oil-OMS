@@ -120,7 +120,7 @@ const sikofClo = (p: Pos, id: number) => g(p.pBookedTo, id) - g(p.pLiftedTo, id)
 const rmcClo = (p: Pos, id: number) => g(p.sBookedTo, id) - g(p.sCancelTo, id) - g(p.sLiftedTo, id);
 
 export type DashRow = {
-  id: number; name: string; category: string; unit_flag: boolean;
+  id: number; name: string; short_name?: string | null; category: string; unit_flag: boolean;
   sikof: { op: number; saude: number; dispatch: number; clo: number } | null;
   rmc: { op: number; saude: number; cancel: number; sales: number; clo: number };
   transit: number | null; stock: number | null; net: number | null;
@@ -135,8 +135,8 @@ export async function buildDashboard(q: Query, date: string, f: DashFilter) {
   const prevStr = prevDate.toISOString().slice(0, 10);
 
   const [products, today, prev, locs, sms] = await Promise.all([
-    q<{ id: number; name: string; category: string; rate_unit_flag: boolean }>(
-      `SELECT id, name, category, rate_unit_flag FROM report_products ORDER BY sort_order`),
+    q<{ id: number; name: string; short_name: string | null; category: string; rate_unit_flag: boolean }>(
+      `SELECT id, name, short_name, category, rate_unit_flag FROM report_products ORDER BY sort_order`),
     position(q, date, f, true),
     position(q, prevStr, f, false),
     q<{ location: string }>(
@@ -149,7 +149,7 @@ export async function buildDashboard(q: Query, date: string, f: DashFilter) {
 
   // Yesterday's Unsold needs a stock upload on or before yesterday; without one it is not shown.
   const prevOk = prev.stockDate !== null;
-  const list = [...products.map((p) => ({ ...p })), { id: 0, name: "Items not linked to a product line", category: "CHECK", rate_unit_flag: false }];
+  const list = [...products.map((p) => ({ ...p })), { id: 0, name: "Items not linked to a product line", short_name: null as string | null, category: "CHECK", rate_unit_flag: false }];
   const rows: DashRow[] = list.map((p) => {
     const sClo = sikofClo(today, p.id);
     const rClo = rmcClo(today, p.id);
@@ -160,7 +160,7 @@ export async function buildDashboard(q: Query, date: string, f: DashFilter) {
     const prevUnsold = pSik - (pRmc - (g(prev.transit, p.id) + g(prev.stock, p.id)));
     const sales = g(today.sLiftedOn, p.id), cancel = g(today.sCancelOn, p.id), saudaR = g(today.sSaudeOn, p.id);
     return {
-      id: p.id, name: p.name.trim(), category: p.category, unit_flag: p.rate_unit_flag,
+      id: p.id, name: p.name.trim(), short_name: p.short_name, category: p.category, unit_flag: p.rate_unit_flag,
       sikof: filtered ? null : {
         op: sClo - g(today.pSaudeOn, p.id) + g(today.pLiftedOn, p.id),
         saude: g(today.pSaudeOn, p.id), dispatch: g(today.pLiftedOn, p.id), clo: sClo,
