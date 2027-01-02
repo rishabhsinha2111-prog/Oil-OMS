@@ -7,7 +7,7 @@ import SearchSelect from "@/app/components/SearchSelect";
 type Block4 = { op: number; saude: number; dispatch: number; clo: number };
 type Block5 = { op: number; saude: number; cancel: number; sales: number; clo: number };
 type Row = {
-  id: number; name: string; category: string; unit_flag: boolean;
+  id: number; name: string; short_name?: string | null; category: string; unit_flag: boolean;
   sikof: Block4 | null; rmc: Block5;
   transit: number | null; stock: number | null; net: number | null;
   unsold: number | null; prev: number | null; diff: number | null;
@@ -130,6 +130,8 @@ export default function DashboardPage() {
           <a href="/users" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Users</a>
           <a href="/customers" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Customers</a>
           <a href="/old-data" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Old data</a>
+          <a href="/purchase" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Purchase</a>
+          <a href="/indent" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Indent</a>
           <a href="/pending" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Pending list</a>
           <a href={`/api/dashboard/export?${qs}`} className="bg-brand text-white rounded-lg px-3 py-2 text-sm font-medium hover:bg-brand-hover">Export Excel</a>
         </div>
@@ -150,7 +152,38 @@ export default function DashboardPage() {
               Filtered view: only the RMC (sales) side is shown. SIKOF, Stock, Net and Unsold are company-wide, so they are hidden while a location or RSM is selected.
             </div>
           )}
-          <div className="overflow-x-auto px-4 pb-4">
+          <div className="md:hidden px-2 pb-3">
+            <table className="w-full text-[13px] border-collapse">
+              <thead>
+                <tr className="bg-slate-100 text-slate-700">
+                  <th className="border border-slate-300 px-2 py-1 text-start">Product</th>
+                  <th className="border border-slate-300 px-2 py-1">Unsold Qty</th>
+                  <th className="border border-slate-300 px-2 py-1 bg-emerald-50">Avg Purchase Rate</th>
+                  <th className="border border-slate-300 px-2 py-1 bg-emerald-50">Avg Sale Rate</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r) => (
+                  <tr key={r.id} onClick={() => setSel(r)} className={`border-b border-slate-200 ${sel?.id === r.id ? "bg-blue-50" : r.id === 0 ? "bg-red-50" : ""}`}>
+                    <td className="px-2 py-1.5 font-medium">{r.short_name || r.name}</td>
+                    <Num v={r.unsold} bold />
+                    <Rate v={r.avg_buy} />
+                    <Rate v={r.avg_sell} flag={r.unit_flag} />
+                  </tr>
+                ))}
+                {data && (
+                  <tr className="bg-slate-100 font-semibold">
+                    <td className="px-2 py-1.5">Total</td>
+                    <Num v={data.totals.unsold} />
+                    <td /><td />
+                  </tr>
+                )}
+              </tbody>
+            </table>
+            {rows.length === 0 && !loading && <p className="text-sm text-slate-500 py-6 text-center">Nothing to show for this date.</p>}
+            <p className="text-xs text-slate-500 mt-2">Tap a product to see its open saudas below. Use a computer for the full table.</p>
+          </div>
+          <div className="hidden md:block overflow-x-auto px-4 pb-4">
             <table className="min-w-[1400px] w-full text-[13px] border-collapse">
               <thead>
                 <tr className="bg-slate-100 text-slate-700">
