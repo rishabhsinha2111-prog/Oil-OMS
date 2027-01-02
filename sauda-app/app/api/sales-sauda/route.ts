@@ -1,7 +1,8 @@
 export const dynamic = "force-dynamic";
 
-import { mappedTo } from "@/lib/rsm";
+import { mappedTo, rsmNameOf } from "@/lib/rsm";
 import { NextRequest, NextResponse } from "next/server";
+import { itemLabel } from "@/lib/shortname";
 import { query } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 
@@ -10,7 +11,7 @@ export async function GET() {
   if (!user) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
 
   // Sales reps see only their own bookings. Admin sees everything.
-  const base = `SELECT ss.*, p.name AS party_name, p.location AS party_location, i.name AS item_name, i.category AS item_category,
+  const base = `SELECT ss.*, p.name AS party_name, p.location AS party_location, ${itemLabel(user.role)} AS item_name, i.category AS item_category,
             COALESCE((SELECT SUM(l.qty) FROM sales_lifts l WHERE l.sales_sauda_id = ss.id), 0) AS lifted_qty,
             COALESCE((SELECT SUM(x.qty) FROM dispatch_request_lines x JOIN dispatch_requests d ON d.id = x.request_id
                       WHERE x.sales_sauda_id = ss.id AND d.status IN ('pending','approved')), 0) AS requested_qty
@@ -43,7 +44,7 @@ export async function POST(req: NextRequest) {
     const ok = await query(
       `SELECT 1 FROM parties
        WHERE id = $1 AND ${mappedTo("parties", "$2")}`,
-      [party_id, user.name]
+      [party_id, await rsmNameOf(user.name)]
     );
     if (ok.length === 0) {
       return NextResponse.json({ error: "This party is not mapped to you. Ask admin to map it first." }, { status: 403 });
