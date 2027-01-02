@@ -11,7 +11,7 @@ export async function GET(req: NextRequest) {
   if (!user) return NextResponse.json({ error: "Not authorized" }, { status: 403 });
   const date = cleanDate(req.nextUrl.searchParams.get("date") || todayIST());
 
-  const products = await query<any>(`SELECT id, name, category FROM report_products ORDER BY sort_order`);
+  const products = await query<any>(`SELECT id, name, short_name, category FROM report_products ORDER BY sort_order`);
   const snap = await query<any>(
     `SELECT report_product_id AS pid, location, SUM(qty) AS qty, MAX(stock_date)::text AS sd
      FROM stock_levels WHERE stock_date = (SELECT MAX(stock_date) FROM stock_levels WHERE stock_date <= $1::date)
@@ -38,7 +38,7 @@ export async function GET(req: NextRequest) {
     let ddTransit = 0;
     for (const a of adj) if (a.pid === p.id) { if (a.in_transit) ddTransit += Number(a.qty); else by[a.warehouse] = (by[a.warehouse] ?? 0) + Number(a.qty); }
     const total = Object.values(by).reduce((x, y) => x + y, 0) + transit + ddTransit;
-    return { id: p.id, name: p.name, category: p.category, by, transit, ddTransit, total };
+    return { id: p.id, name: p.name, short_name: p.short_name, category: p.category, by, transit, ddTransit, total };
   });
   return NextResponse.json({ date, stock_date: stockDate, warehouses: wh, rows });
 }
