@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 
 import { effRsm } from "@/lib/rsm";
 import { NextRequest, NextResponse } from "next/server";
+import { itemLabel } from "@/lib/shortname";
 import { pool, query } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { WAREHOUSES } from "@/lib/warehouses";
@@ -22,7 +23,7 @@ export async function GET(req: NextRequest) {
   const rows = await query(
     `SELECT dr.id, dr.status, dr.rsm, dr.requested_by, dr.requested_at, dr.decided_by, dr.decided_at, dr.reject_reason,
             dr.invoice_no, dr.vehicle_no, dr.invoiced_at, dr.notes, dr.warehouse, dr.hold_reason, p.name AS party_name,
-            (SELECT json_agg(json_build_object('sales_sauda_id', l.sales_sauda_id, 'qty', l.qty, 'rate', ss.rate, 'item', i.name) ORDER BY i.name, l.id)
+            (SELECT json_agg(json_build_object('sales_sauda_id', l.sales_sauda_id, 'qty', l.qty, 'rate', ss.rate, 'item', ${itemLabel(user.role)}) ORDER BY i.name, l.id)
                FROM dispatch_request_lines l JOIN sales_sauda ss ON ss.id = l.sales_sauda_id JOIN items i ON i.id = ss.item_id
               WHERE l.request_id = dr.id) AS lines
      FROM dispatch_requests dr JOIN parties p ON p.id = dr.party_id
